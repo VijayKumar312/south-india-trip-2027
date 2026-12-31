@@ -105,12 +105,7 @@ export function Costs() {
         <div>
           <h2 id="costs-h">Trip costs</h2>
           <p>Add each expense as you pay it. The total starts from what is already known and updates with every entry.</p>
-          {access === "loading" && <p className="spend-note">Opening your expenses…</p>}
-          {access === "setup" && <p className="spend-note">Expenses are switched off until a passcode is set. Add TRIP_PASSCODE to the project&apos;s environment variables, then deploy again.</p>}
-          {access === "unreachable" && (
-            <p className="spend-note">Your expenses could not be opened. Check your signal. <button type="button" className="textbtn" onClick={retry}>Try again</button></p>
-          )}
-          {access === "locked" && <Unlock />}
+          <NotReady />
           {access === "ready" && (
             <>
               <ExpenseForm key={editing?.id ?? "new"} editing={editing} houseboat={sleepsAfloat} onDone={() => setEditing(null)} />
@@ -178,6 +173,21 @@ export function Costs() {
   );
 }
 
+/** What stands in for the expense form until this device may use it. */
+export function NotReady() {
+  const { access } = useShared();
+  return (
+    <>
+      {access === "loading" && <p className="spend-note">Opening your expenses…</p>}
+      {access === "setup" && <p className="spend-note">Expenses are switched off until a passcode is set. Add TRIP_PASSCODE to the project&apos;s environment variables, then deploy again.</p>}
+      {access === "unreachable" && (
+        <p className="spend-note">Your expenses could not be opened. Check your signal. <button type="button" className="textbtn" onClick={retry}>Try again</button></p>
+      )}
+      {access === "locked" && <Unlock />}
+    </>
+  );
+}
+
 const PAYER_KEY = "south-india-trip-payer";
 function lastPayer(): Person | "" {
   try {
@@ -188,7 +198,8 @@ function lastPayer(): Person | "" {
   }
 }
 
-function ExpenseForm({ editing, houseboat, onDone }: { editing: Expense | null; houseboat: boolean; onDone: () => void }) {
+/** `onDone` gets a short description of what was saved, or nothing when cancelled. */
+export function ExpenseForm({ editing, houseboat, onDone }: { editing: Expense | null; houseboat: boolean; onDone: (saved?: string) => void }) {
   const [item, setItem] = useState<Item>(editing?.item ?? "diesel");
   const [amount, setAmount] = useState(editing ? String(editing.amount) : "");
   const [date, setDate] = useState(editing?.date ?? today());
@@ -211,7 +222,7 @@ function ExpenseForm({ editing, houseboat, onDone }: { editing: Expense | null; 
     // Keep the date and type, since the next one is often from the same stop
     setAmount("");
     setNote("");
-    onDone();
+    onDone(`${rupees(Number(amount))} for ${ITEMS[item].toLowerCase()}`);
   };
   return (
     <form className="spend" onSubmit={submit} aria-label={editing ? "Change an expense" : "Add an expense"}>
@@ -237,7 +248,7 @@ function ExpenseForm({ editing, houseboat, onDone }: { editing: Expense | null; 
       {bad && <p className="spend-bad" role="alert">Check the amount, the date and who paid.</p>}
       <div className="spend-go">
         <button type="submit" className="btn">{editing ? "Save changes" : "Add expense"}</button>
-        {editing && <button type="button" className="btn ghost" onClick={onDone}>Cancel</button>}
+        {editing && <button type="button" className="btn ghost" onClick={() => onDone()}>Cancel</button>}
       </div>
     </form>
   );

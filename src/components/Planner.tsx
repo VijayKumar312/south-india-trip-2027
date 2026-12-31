@@ -126,7 +126,6 @@ export function Planner() {
 }
 
 const ALL_TASKS: { id: string; t: string; d: string; href?: string; link?: string; plan?: string }[] = [
-  { id: "driver", t: "Two drivers for the first night", d: "Swap every two hours, and stop if you feel sleepy." },
   { id: "mysuru-room", t: "Day room in Mysuru", d: "Ask for check-in at 07:00 so everyone can wash and rest." },
   { id: "epass-n", t: "Nilgiris e-pass", d: "Needed for Ooty with a car registered elsewhere. Free.", href: "https://epass.tnega.org", link: "Apply" },
   { id: "epass-k", t: "Kodaikanal e-pass", d: "A second application, for different dates.", href: "https://epass.tnega.org", link: "Apply" },

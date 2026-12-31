@@ -1,4 +1,5 @@
 import { Journey } from "@/components/Journey";
+import { AddExpense } from "@/components/AddExpense";
 import { AppShell } from "@/components/AppShell";
 import { Costs } from "@/components/Costs";
 import { Checklist, Planner, RouteLink } from "@/components/Planner";
@@ -52,6 +53,7 @@ export default function Home() {
           </ul>
         </details>
       </footer>
+      <AddExpense />
     </AppShell>
   );
 }

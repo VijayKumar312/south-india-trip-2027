@@ -293,6 +293,19 @@ footer li { break-inside: avoid; padding: 0.2rem 0; }
   .viewer-bar p { width: 100%; }
 }
 
+/* Add an expense from anywhere */
+.add { position: fixed; right: clamp(0.75rem, 3vw, 2.5rem); bottom: 1.1rem; z-index: 25; gap: 0.5rem; box-shadow: 0 0 0 2px var(--tar), 0 6px 18px rgb(23 32 29 / 0.35); }
+.add svg { margin-top: -0.15rem; }
+.sheet { width: min(32rem, 100vw); max-width: none; max-height: calc(100dvh - 2rem); margin: auto; border: 0; border-radius: 12px; padding: 1.4rem 1.5rem 1.6rem; background: var(--verge); color: var(--tar); overscroll-behavior: contain; }
+.sheet::backdrop { background: rgb(23 32 29 / 0.6); }
+.sheet h2 { font-size: 1.75rem; margin: 0; padding-right: 4rem; }
+.sheet .spend, .sheet .spend-note { margin-top: 1rem; }
+.sheet .fields { grid-template-columns: 1fr 1fr; }
+.sheet .spend .note { grid-column: 1 / -1; }
+.sheet-close { position: absolute; top: 0.9rem; right: 1.5rem; min-height: 2.75rem; }
+.toast { position: fixed; left: 50%; bottom: 5.5rem; translate: -50%; z-index: 26; width: max-content; max-width: calc(100vw - 2rem); padding: 0.75rem 1.1rem 0.6rem; border-radius: 6px; background: var(--tar); color: var(--paint); font-weight: 600; box-shadow: 0 0 0 2px var(--paint); }
+.toast:empty { display: none; }
+
 /* Phones: one screen per tab, with the tabs at the bottom */
 @media (max-width: 760px) {
   :root { --tabs: calc(3.75rem + env(safe-area-inset-bottom)); --bar: calc(3.5rem + env(safe-area-inset-top)); }
@@ -311,7 +324,8 @@ footer li { break-inside: avoid; padding: 0.2rem 0; }
   .app:not([data-tab="costs"]) :is(.costs, .estimates),
   .app:not([data-tab="before"]) .tasks,
   .app[data-tab="route"] .desk,
-  .app:is([data-tab="days"], [data-tab="costs"]) footer { display: none; }
+  .app:is([data-tab="days"], [data-tab="costs"]) footer,
+  .app[data-tab="before"] footer details { display: none; }
 
   .top { padding: calc(0.6rem + env(safe-area-inset-top)) 0.75rem 0.6rem; }
   .app:not([data-tab="route"]) .top { background: var(--sign); height: var(--bar); padding-block: env(safe-area-inset-top) 0; align-items: center; }
@@ -322,7 +336,14 @@ footer li { break-inside: avoid; padding: 0.2rem 0; }
   .track { margin-top: calc(var(--tabs) - 100svh); }
   .hero, .finale { min-height: calc(100svh - var(--tabs)); }
 
-  .desk { min-height: 100svh; padding: calc(var(--bar) + 1.5rem) 1rem 2.5rem; gap: 2.75rem; align-content: start; }
+  .add { width: 3.5rem; height: 3.5rem; padding: 0; justify-content: center; border-radius: 50%; right: 0.75rem; bottom: calc(var(--tabs) + 0.75rem); }
+  .add svg { margin: 0; }
+  .add span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .toast { bottom: calc(var(--tabs) + 5rem); }
+  .sheet { position: fixed; inset: auto 0 var(--keys, 0px); width: 100%; max-height: calc(100dvh - var(--keys, 0px) - 1rem); margin: 0; border-radius: 16px 16px 0 0; padding: 1.2rem 1rem calc(1.2rem + env(safe-area-inset-bottom)); }
+  .sheet-close { right: 1rem; }
+
+  .desk { min-height: 100svh; padding: calc(var(--bar) + 1.5rem) 1rem 5.5rem; gap: 2.75rem; align-content: start; }
   .desk h2 { font-size: 2.25rem; margin-bottom: 0.6rem; }
   .days, .costs { display: flex; flex-direction: column; align-items: stretch; gap: 1.1rem; }
   .days-side, .costs > :first-child { display: contents; }
