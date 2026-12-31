@@ -27,7 +27,8 @@ export type Stop = {
   houseboat?: boolean;
   /** Label priority in the full-route view. */
   rank: number;
-  view: { mood: "day" | "dry" | "mist" | "gold" | "dusk"; dist: number; pitch: number; az: number };
+  /** Degrees of latitude the map shows while you are here. */
+  span: number;
 };
 
 /** Coordinates come from the shared Google Maps route. */
@@ -35,7 +36,7 @@ export const STOPS: Stop[] = [
   {
     id: "home", name: "Wanaparthy", native: "వనపర్తి", lang: "te", state: "Telangana", lat: 16.3622, lng: 78.0665,
     nights: 0, kind: "home", line: "", body: "", todo: [], know: "", rank: 10,
-    view: { mood: "dry", dist: 26, pitch: 45, az: 0 },
+    span: 3.9,
   },
   {
     id: "mysuru", name: "Mysuru", native: "ಮೈಸೂರು", lang: "kn", state: "Karnataka", lat: 12.2958, lng: 76.6394,
@@ -56,7 +57,7 @@ export const STOPS: Stop[] = [
     },
     todo: ["Buy jasmine and sandalwood at Devaraja Market", "See the palace lit up, from about 19:00 on Sundays and public holidays"],
     know: "The palace is usually open 10:00 to 17:30. The temple usually closes from 14:00 to 15:30.",
-    view: { mood: "gold", dist: 20, pitch: 40, az: 14 },
+    span: 3,
   },
   {
     id: "bandipur", name: "Bandipur National Park", native: "ಬಂಡೀಪುರ", lang: "kn", state: "Karnataka", lat: 11.6659, lng: 76.6298,
@@ -66,7 +67,7 @@ export const STOPS: Stop[] = [
     todo: ["Reach the forest by about 17:30, while there is still light", "Stay in the car and don't stop inside the forest", "Save the safari for another trip, since there is no time for it this evening"],
     know: "The forest road is shut from 21:00 to 06:00, with no practical way around it to Ooty.",
     link: { href: "https://bandipurtr.in", label: "Bandipur Tiger Reserve" },
-    view: { mood: "gold", dist: 13, pitch: 34, az: 28 },
+    span: 1.95,
   },
   {
     id: "ooty", name: "Ooty", native: "உதகமண்டலம்", lang: "ta", state: "Tamil Nadu", lat: 11.4102, lng: 76.695,
@@ -91,7 +92,7 @@ export const STOPS: Stop[] = [
     todo: ["Ride the Nilgiri Mountain Railway to Coonoor", "Spend an hour in the Botanical Garden"],
     know: "Come up through Gudalur, not the steep Masinagudi road. Vehicles registered outside the Nilgiris have needed a free e-pass. Apply before you travel and keep it on your phone.",
     link: { href: "https://epass.tnega.org", label: "Apply for the e-pass" },
-    view: { mood: "mist", dist: 11, pitch: 30, az: -22 },
+    span: 1.65,
   },
   {
     id: "adiyogi", name: "Adiyogi, Isha Yoga Center", native: "ஆதியோகி", lang: "ta", state: "Tamil Nadu", lat: 10.9722, lng: 76.7406,
@@ -101,7 +102,7 @@ export const STOPS: Stop[] = [
     todo: ["Sit quietly in the Dhyanalinga", "Watch the light show on the statue", "Stay near Coimbatore for an easy start tomorrow"],
     know: "Isha lists the grounds as open 06:00 to 20:00 and the show at 19:00. It is cancelled when it rains.",
     link: { href: "https://isha.sadhguru.org/in/en/center/consecrated-spaces/112-feet-adiyogi/visitor-info", label: "Visitor information" },
-    view: { mood: "dusk", dist: 12, pitch: 30, az: 62 },
+    span: 1.8,
   },
   {
     id: "kodaikanal", name: "Kodaikanal", native: "கொடைக்கானல்", lang: "ta", state: "Tamil Nadu", lat: 10.2391, lng: 77.4977,
@@ -111,7 +112,7 @@ export const STOPS: Stop[] = [
     todo: ["Cycle the loop around the lake", "Be on Coaker's Walk early, before the mist", "Stop at Pillar Rocks and the pine forest"],
     know: "Kodaikanal has its own e-pass, separate from Ooty's. Finish the ghat climb before dark.",
     link: { href: "https://epass.tnega.org", label: "Apply for the e-pass" },
-    view: { mood: "mist", dist: 12, pitch: 28, az: 24 },
+    span: 1.8,
   },
   {
     id: "munnar", name: "Munnar", native: "മൂന്നാർ", lang: "ml", state: "Keralam", lat: 10.0889, lng: 77.0595,
@@ -120,7 +121,7 @@ export const STOPS: Stop[] = [
     body: "The old forest road from Kodaikanal is closed, so go down through Theni and Bodinayakanur, then up the bends at Bodimettu. You cross into Keralam near the top, and the tea begins.",
     todo: ["Look for Nilgiri tahr at Eravikulam National Park", "Visit the tea museum and taste the difference", "Watch sunrise from Top Station"],
     know: "Eravikulam closes for the tahr calving season, usually February and March.",
-    view: { mood: "mist", dist: 11, pitch: 29, az: -30 },
+    span: 1.65,
   },
   {
     id: "athirappilly", name: "Athirappilly Falls", native: "അതിരപ്പിള്ളി", lang: "ml", state: "Keralam", lat: 10.2851, lng: 76.5698,
@@ -129,7 +130,7 @@ export const STOPS: Stop[] = [
     body: "Leave Munnar after breakfast and come down out of the hills to the Chalakudy river. See the falls from the top, then take the steep path to the bottom, where the spray soaks everyone.",
     todo: ["Walk down to the foot of the falls", "Continue to Vazhachal, a few minutes up the road", "Carry a towel and shoes that grip"],
     know: "Entry is usually 08:00 to 18:00, and tickets stop at about 17:00.",
-    view: { mood: "day", dist: 11, pitch: 32, az: 46 },
+    span: 1.65,
   },
   {
     id: "fort-kochi", name: "Fort Kochi", native: "ഫോർട്ട് കൊച്ചി", lang: "ml", state: "Keralam", lat: 9.9658, lng: 76.2421,
@@ -138,7 +139,7 @@ export const STOPS: Stop[] = [
     body: "Chinese fishing nets dip at the harbour mouth while ships pass behind them. The old quarter is small, so park once and walk from the nets to the spice streets of Mattancherry.",
     todo: ["Watch the nets at sunset", "See St Francis Church, where Vasco da Gama was first buried", "Browse Jew Town and the Dutch Palace"],
     know: "The synagogue closes on Fridays and Saturdays, so check your day.",
-    view: { mood: "gold", dist: 11, pitch: 34, az: -48 },
+    span: 1.65,
   },
   {
     id: "kumbalangi", name: "Kumbalangi", native: "കുമ്പളങ്ങി", lang: "ml", state: "Keralam", lat: 9.8761, lng: 76.2871,
@@ -147,7 +148,7 @@ export const STOPS: Stop[] = [
     body: "It is only 14 km from Fort Kochi, and far quieter. Stay with a family, go out in a country boat and eat what came in that morning. Fans of Kumbalangi Nights will know the light.",
     todo: ["Take a canoe through the narrow canals", "Try cast-net fishing and crab catching", "Have karimeen for lunch"],
     know: "Homestays are few. Book ahead and ask them to arrange the boat.",
-    view: { mood: "day", dist: 9, pitch: 36, az: -30 },
+    span: 1.35,
   },
   {
     houseboat: true,
@@ -157,7 +158,7 @@ export const STOPS: Stop[] = [
     body: "Board a kettuvallam around noon and drift past paddy fields that sit below the level of the lake. Lunch, dinner and breakfast are cooked on board.",
     todo: ["Spend a night on a houseboat", "Take a small shikara into canals the big boats can't enter", "Walk Alappuzha beach before you board"],
     know: "Houseboats moor by evening. Confirm the route, meals and overnight parking before paying.",
-    view: { mood: "gold", dist: 11, pitch: 34, az: -40 },
+    span: 1.65,
   },
   {
     id: "jatayu", name: "Jatayu Earth's Center", native: "ജടായുപ്പാറ", lang: "ml", state: "Keralam", lat: 8.861, lng: 76.8664,
@@ -167,7 +168,7 @@ export const STOPS: Stop[] = [
     todo: ["Ride the cable car to the summit", "Walk around the sculpture", "Aim for the morning, since the rock gets hot"],
     know: "Usually open from about 10:00 to 17:00. Check tickets and maintenance closures first.",
     link: { href: "https://jatayuearthscenter.in", label: "Jatayu Earth's Center" },
-    view: { mood: "day", dist: 11, pitch: 32, az: 30 },
+    span: 1.65,
   },
   {
     id: "varkala", name: "Varkala Beach", native: "വർക്കല", lang: "ml", state: "Keralam", lat: 8.7356, lng: 76.7032,
@@ -176,7 +177,7 @@ export const STOPS: Stop[] = [
     body: "Cafés and guesthouses line the edge of a laterite cliff, with the beach at its foot. Be here by late afternoon and walk the cliff path as the sun goes down.",
     todo: ["Watch sunset from North Cliff", "Visit Janardanaswamy Temple", "Swim at Papanasam Beach when the flags allow"],
     know: "The cliff edge is unfenced in places. Take a torch at night.",
-    view: { mood: "dusk", dist: 10, pitch: 28, az: -62 },
+    span: 1.5,
   },
   {
     id: "padmanabhaswamy", name: "Padmanabhaswamy Temple", native: "ശ്രീ പത്മനാഭസ്വാമി ക്ഷേത്രം", lang: "ml", state: "Keralam", lat: 8.4828, lng: 76.9436,
@@ -185,7 +186,7 @@ export const STOPS: Stop[] = [
     body: "The reclining deity is so long that you see him in three parts, one doorway at a time. Leave Varkala early and go straight here, before the midday closing.",
     todo: ["Reach the east gate by about 09:00", "See the seven-storey gopuram reflected in the tank", "Visit the Kuthira Malika palace next door"],
     know: "Closed from noon to about 17:00. Morning darshan runs in short slots, commonly 06:30 to 07:00, 08:30 to 10:00 and 10:30 to 11:10. Confirm them the day before. Men wear a mundu with no shirt, women a saree or long skirt. Hindus only, and no phones inside.",
-    view: { mood: "gold", dist: 9, pitch: 32, az: -24 },
+    span: 1.35,
   },
   {
     id: "kovalam", name: "Kovalam Beach", native: "കോവളം", lang: "ml", state: "Keralam", lat: 8.3838, lng: 76.9804,
@@ -194,7 +195,7 @@ export const STOPS: Stop[] = [
     body: "Only 13 km from the temple. By now you have earned a slow day: a bay under a striped lighthouse, a plate of fish, and nowhere to be until morning.",
     todo: ["Climb the lighthouse for the view down the coast", "Eat by the water on Lighthouse Beach", "Walk over to Vizhinjam harbour"],
     know: "Currents are strong. Swim only where lifeguards are on duty.",
-    view: { mood: "day", dist: 9, pitch: 30, az: -46 },
+    span: 1.35,
   },
   {
     id: "kanyakumari", name: "Kanyakumari", native: "கன்னியாகுமரி", lang: "ta", state: "Tamil Nadu", lat: 8.0844, lng: 77.5495,
@@ -203,7 +204,7 @@ export const STOPS: Stop[] = [
     body: "The Bay of Bengal, the Arabian Sea and the Indian Ocean meet at the last town on the mainland. Arrive for sunset, sleep, and be at the shore again for sunrise.",
     todo: ["See the sun set and rise over the sea", "Take the ferry to the Vivekananda Rock Memorial", "Walk the glass bridge to the Thiruvalluvar statue"],
     know: "Ferries usually run from about 08:00 to 16:00 and stop in rough weather.",
-    view: { mood: "dusk", dist: 13, pitch: 26, az: -12 },
+    span: 1.95,
   },
   {
     id: "krishnagiri", name: "Krishnagiri", native: "கிருஷ்ணகிரி", lang: "ta", state: "Tamil Nadu", lat: 12.5186, lng: 78.2137,
@@ -212,12 +213,12 @@ export const STOPS: Stop[] = [
     body: "Home is nearly 1,100 km from Kanyakumari, too far for one safe day. Krishnagiri splits it almost evenly, and it is highway for most of the way.",
     todo: ["Start straight after sunrise at the cape", "Break for lunch around Madurai", "Pick a hotel close to NH44"],
     know: "This halt is a suggestion. Salem or Hosur work just as well.",
-    view: { mood: "dry", dist: 22, pitch: 40, az: 10 },
+    span: 3.3,
   },
   {
     id: "home-again", name: "Wanaparthy", native: "వనపర్తి", lang: "te", state: "Telangana", lat: 16.3622, lng: 78.0665,
     nights: 0, kind: "home", line: "", body: "", todo: [], know: "", rank: 0,
-    view: { mood: "gold", dist: 26, pitch: 45, az: 0 },
+    span: 3.9,
   },
 ];
 

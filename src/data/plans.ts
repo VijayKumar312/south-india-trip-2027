@@ -139,7 +139,7 @@ const escape: Stop[] = [
     body: "You leave Kanyakumari only at midday, so Salem is as far as makes sense. It is highway through Madurai the whole way, and you should arrive at about 20:00.",
     todo: ["Break for an hour near Madurai", "Pick a hotel close to NH44", "Leave by 06:00 to be home by evening"],
     know: "If you feel tired, stop at Madurai or Dindigul instead and take an extra day.",
-    view: { mood: "dry", dist: 22, pitch: 40, az: 10 },
+    span: 3.3,
   },
   pick("home-again"),
 ];
@@ -234,7 +234,7 @@ const sunset: Stop[] = [
     },
     todo: ["Stay the morning for Meenakshi Temple, and get home a day later"],
     know: "You will arrive at about 23:00, so tell the hotel to expect you late.",
-    view: { mood: "dry", dist: 20, pitch: 40, az: 8 },
+    span: 3,
   },
   same("home-again"),
 ];

@@ -6,7 +6,7 @@ import photos from "@/data/photos.json";
 import type { Plan } from "@/data/plans";
 import type { Stop } from "@/data/stops";
 import { fmtDate, dateFor, fmtHours, TIME_MARGIN, usePlan } from "@/lib/trip";
-import { readout, type SceneHandle } from "@/lib/scene";
+import { createMap, JUNCTION, readout, type MapHandle } from "@/lib/map";
 import { Strip, type StripHandle } from "./Strip";
 
 type Photo = { src: string; w: number; h: number; alt: string; by: string; lic: string; page: string };
@@ -26,6 +26,7 @@ function Drive({ plan }: { plan: Plan }) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pins = useRef<(HTMLButtonElement | null)[]>([]);
+  const junction = useRef<HTMLDivElement>(null);
   const strip = useRef<StripHandle>(null);
   const stone = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -37,7 +38,7 @@ function Drive({ plan }: { plan: Plan }) {
     const cards = [...el.querySelectorAll<HTMLElement>("[data-key]")];
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ac = new AbortController();
-    let handle: SceneHandle | null = null;
+    let handle: MapHandle | null = null;
     let marks: { c: number; dwell: number }[] = [];
     let lastNext = -1;
 
@@ -98,10 +99,7 @@ function Drive({ plan }: { plan: Plan }) {
     io.observe(el);
     document.addEventListener("visibilitychange", sync);
 
-    import("@/lib/scene")
-      .then((m) =>
-        m.createScene(cv, plan, pins.current.filter((p) => p !== null), { reduced, onFrame: frame, onReady: () => setReady(true) }, ac.signal),
-      )
+    createMap(cv, plan, pins.current.filter((p) => p !== null), junction.current!, { reduced, onFrame: frame, onReady: () => setReady(true) }, ac.signal)
       .then((h) => {
         if (ac.signal.aborted) return h.dispose();
         handle = h;
@@ -110,7 +108,7 @@ function Drive({ plan }: { plan: Plan }) {
       })
       .catch((e) => {
         if (!ac.signal.aborted) {
-          console.error("3D map unavailable", e);
+          console.error("Map unavailable", e);
           setFailed(true);
         }
       });
@@ -140,8 +138,9 @@ function Drive({ plan }: { plan: Plan }) {
     <div className="journey" ref={root} id="route">
       <div className="stage">
         <canvas ref={canvas} className="map" data-ready={ready} aria-hidden="true" />
-        {failed && <p className="map-fail">The 3D map needs WebGL, which this browser has turned off. The full route still works below.</p>}
+        {failed && <p className="map-fail">The map could not be loaded. The full route still works below.</p>}
         <div className="pins" aria-hidden="true" data-ready={ready}>
+          <div className="pin junction" ref={junction}>{JUNCTION.name} <span lang={JUNCTION.lang}>{JUNCTION.native}</span></div>
           {STOPS.slice(0, LAST).map((s, i) => (
             <button key={s.id} type="button" tabIndex={-1} className="pin" ref={(n) => { pins.current[i] = n; }} onClick={() => goTo(i)}>
               <span>{s.name}</span>

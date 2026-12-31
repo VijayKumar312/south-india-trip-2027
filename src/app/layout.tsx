@@ -11,7 +11,7 @@ const ml = Anek_Malayalam({ subsets: ["malayalam"], variable: "--f-ml", display:
 
 export const metadata: Metadata = {
   title: "South India by road, 2027",
-  description: "A road trip from Wanaparthy to Kanyakumari and home: the route in 3D, a day planner, costs and a checklist.",
+  description: "A road trip from Wanaparthy to Kanyakumari and home: the route on a map, a day planner, costs and a checklist.",
 };
 export const viewport: Viewport = { themeColor: "#11475a" };
 

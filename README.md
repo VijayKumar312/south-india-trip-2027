@@ -1,6 +1,6 @@
 # South India by road, 2027
 
-An interactive plan for a drive from Wanaparthy to Kanyakumari and home. Scroll to drive the route over a 3D terrain map, then set nights, costs and the pre-trip checklist.
+An interactive plan for a drive from Wanaparthy to Kanyakumari and home. Scroll to drive the route over a satellite map, then set nights, costs and the pre-trip checklist.
 
 ```bash
 npm install
@@ -15,7 +15,7 @@ npm run build && npm start
 - `src/data/photos.json`: photos and their credits (keep the credits, the licences need them)
 - `src/lib/trip.ts`: default budget and the 20% drive-time margin
 - `src/data/route.json`: road geometry, one leg per pair of places. Add a missing one with `scripts/add-leg.mjs`
-- `public/terrain/`: satellite imagery and elevation, rebuilt with `scripts/bake-terrain.mjs`
+- `public/map/`: `base.webp` and `strip.webp` are shaded satellite pictures, rebuilt with `scripts/bake-map.mjs`. `car.webp` is the car from 48 directions, rendered from the 3D model in commit `f7684ee`.
 - `src/lib/car.ts`: the car
 
 ## Expenses

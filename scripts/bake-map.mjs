@@ -1,21 +1,20 @@
-// Bakes satellite imagery and real elevation into assets for the 3D map, at two levels:
-//   base-*   the whole south
-//   route-*  a sharper strip covering every stop
-// *-color.webp   Sentinel-2 cloudless 2016 by EOX (CC BY 4.0), colour graded
-// *-normal.webp  RG = surface normal
-// *-relief.webp  sqrt height, 0 = open sea (own file, so compression can't blur sea into land)
-// *-height.png   16-bit height in R and G, in decimetres
+// Bakes satellite imagery and hill shading into the two pictures behind the map:
+//   base.webp   the whole south
+//   strip.webp  a sharper strip covering every stop, with soft edges
+// Imagery: Sentinel-2 cloudless 2016 by EOX (CC BY 4.0), colour graded. Elevation: AWS terrain tiles.
 //
-// node scripts/bake-terrain.mjs [route.json from OSRM]
+// node scripts/bake-map.mjs [route.json from OSRM]
 import fs from "node:fs";
 import sharp from "sharp";
 
-const OUT = "public/terrain/";
+const OUT = "public/map/";
 const LEVELS = {
-  base: { w: 71.6, e: 84, s: 5.7, n: 18.6, z: 8, tw: 2232, th: 2322, gw: 561, gh: 584, erode: 1 },
-  route: { w: 75.4, e: 78.2, s: 7.7, n: 12.9, z: 10, tw: 2048, th: 4096, gw: 334, gh: 620, erode: 3 },
+  base: { w: 71.6, e: 84, s: 5.7, n: 18.6, z: 8, tw: 2232, th: 2322, erode: 1 },
+  strip: { w: 75.4, e: 78.2, s: 7.7, n: 12.9, z: 10, tw: 1792, th: 3328, erode: 3 },
 };
-const RELIEF = 4.5; // must match RELIEF in src/lib/scene.ts
+const RELIEF = 4.5; // steeper than life, so the hills read from above
+const SUN = [-0.5, 0.5, 0.707]; // north-west, as on most maps
+const DEEP = [17, 71, 90], SHALLOW = [58, 128, 134]; // DEEP matches the page behind the map
 const T = 256;
 
 async function pool(items, n, fn) {
@@ -106,37 +105,28 @@ for (const [name, B] of Object.entries(LEVELS)) {
   el.D.set(h);
   const img = await mosaic(B, (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/${z}/${y}/${x}.jpg`, 3,
     (d, k, D, o) => { D[o] = d[k]; D[o + 1] = d[k + 1]; D[o + 2] = d[k + 2]; });
-  const { tw, th } = B, col = Buffer.alloc(tw * th * 3), nor = Buffer.alloc(tw * th * 3), rel = Buffer.alloc(tw * th);
+  const { tw, th } = B, land = Buffer.alloc(tw * th), rgba = Buffer.alloc(tw * th * 4);
   const dx = (B.e - B.w) / tw, dy = (B.n - B.s) / th;
+  const lonAt = (i) => B.w + (i + 0.5) * dx, latAt = (j) => B.n - (j + 0.5) * dy;
+  for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) land[j * tw + i] = el.at(lonAt(i), latAt(j)) < 0.4 ? 0 : 255;
+  // Shallow water: a blurred copy of the land spills into the sea
+  const one = { raw: { width: tw, height: th, channels: 1 } };
+  const blur = (deg) => sharp(land, one).blur(deg / dy).toColourspace("b-w").raw().toBuffer();
+  const [shelf, edge] = [await blur(0.11), await sharp(land, one).blur(1).toColourspace("b-w").raw().toBuffer()];
   for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
-    const lon = B.w + (i + 0.5) * dx, lat = B.n - (j + 0.5) * dy, k = (j * tw + i) * 3;
-    grade(img.at(lon, lat, 0), img.at(lon, lat, 1), img.at(lon, lat, 2)).forEach((v, c) => { col[k + c] = clamp(v); });
+    const lon = lonAt(i), lat = latAt(j), k = j * tw + i;
     const gx = (el.at(lon + dx, lat) - el.at(lon - dx, lat)) / (2 * dx * 111320 * Math.cos((lat * Math.PI) / 180));
     const gy = (el.at(lon, lat + dy) - el.at(lon, lat - dy)) / (2 * dy * 110570);
     const nx = -gx * RELIEF, ny = -gy * RELIEF, l = Math.hypot(nx, ny, 1);
-    nor[k] = clamp((nx / l) * 127.5 + 127.5); nor[k + 1] = clamp((ny / l) * 127.5 + 127.5);
-    // Land never drops below 40, which keeps it clear of the sea after lossy compression
-    const m = el.at(lon, lat);
-    nor[k + 2] = 128;
-    rel[k / 3] = m < 0.4 ? 0 : Math.max(40, clamp(Math.sqrt(m / 2700) * 255));
+    const light = 0.5 + 0.78 * Math.max(0, (nx * SUN[0] + ny * SUN[1] + SUN[2]) / l);
+    const rgb = grade(img.at(lon, lat, 0), img.at(lon, lat, 1), img.at(lon, lat, 2)).map((v) => v * light);
+    const near = Math.min(1, shelf[k] / 150), on = edge[k] / 255;
+    for (let c = 0; c < 3; c++) rgba[k * 4 + c] = clamp((DEEP[c] + (SHALLOW[c] - DEEP[c]) * near) * (1 - on) + rgb[c] * on);
+    const rim = Math.min(i, tw - 1 - i, j, th - 1 - j) / (tw * 0.07);
+    rgba[k * 4 + 3] = name === "strip" ? clamp(255 * Math.min(1, rim)) : 255;
   }
-  const one = { raw: { width: tw, height: th, channels: 1 } };
-  await sharp(rel, one).webp({ quality: 88 }).toFile(`${OUT}${name}-relief.webp`);
-  const raw = { raw: { width: tw, height: th, channels: 3 } };
-  await sharp(col, raw).webp({ quality: 84, smartSubsample: true }).toFile(`${OUT}${name}-color.webp`);
-  await sharp(nor, raw).webp({ quality: 82, smartSubsample: true }).toFile(`${OUT}${name}-normal.webp`);
-  if (name === "route") {
-    // Half size for phones
-    await sharp(rel, one).resize(tw / 2, th / 2).webp({ quality: 88 }).toFile(`${OUT}${name}-relief-sm.webp`);
-    await sharp(col, raw).resize(tw / 2, th / 2).webp({ quality: 78, smartSubsample: true }).toFile(`${OUT}${name}-color-sm.webp`);
-    await sharp(nor, raw).resize(tw / 2, th / 2).webp({ quality: 84, smartSubsample: true }).toFile(`${OUT}${name}-normal-sm.webp`);
-  }
-  const { gw, gh } = B, g = Buffer.alloc(gw * gh * 3);
-  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
-    const v = Math.round(el.at(B.w + (i / (gw - 1)) * (B.e - B.w), B.n - (j / (gh - 1)) * (B.n - B.s)) * 10);
-    g[(j * gw + i) * 3] = v >> 8; g[(j * gw + i) * 3 + 1] = v & 255;
-  }
-  await sharp(g, { raw: { width: gw, height: gh, channels: 3 } }).png({ compressionLevel: 9 }).toFile(`${OUT}${name}-height.png`);
+  const picture = sharp(rgba, { raw: { width: tw, height: th, channels: 4 } });
+  await (name === "base" ? picture.removeAlpha() : picture).webp({ quality: 80, smartSubsample: true }).toFile(`${OUT}${name}.webp`);
   console.log(name, "done");
 }
 

@@ -54,7 +54,7 @@ i { font-style: normal; }
 .top-links { align-self: center; }
 .top a:hover { text-decoration: underline; }
 
-/* 3D stage */
+/* Map stage */
 .journey { position: relative; background: #11475a; }
 .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .map { width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.9s; }
@@ -72,6 +72,9 @@ i { font-style: normal; }
 .pin[data-near="1"] { background: var(--sign); color: var(--paint); font-size: 1rem; }
 .pin[data-near="1"] i { display: block; font-size: 0.875rem; }
 .pin[data-near="1"]::after { background: var(--sign); }
+.pin.junction, .pin.junction::after { background: var(--tar); }
+.pin.junction { color: var(--paint); }
+.junction span { font-weight: 500; }
 
 /* Milestone */
 .stone { position: absolute; right: clamp(1rem, 3vw, 2.5rem); bottom: 7.5rem; width: 9.5rem; text-align: center; border-radius: 4.75rem 4.75rem 4px 4px; overflow: hidden; background: var(--paint); box-shadow: 0 10px 24px rgb(23 32 29 / 0.28); }
