@@ -35,3 +35,5 @@ Expenses are kept in Neon Postgres, so everyone on the trip sees the same list. 
 | `TRIP_PASSCODE` | The passcode for seeing and adding expenses. Without it, expenses are off on the deployed site and open in `next dev`. |
 
 Entries made without a signal wait on the phone and upload later. Deleted expenses stay in the table with `deleted_at` set.
+
+`expense_log` has a row for every expense added, changed or deleted, with the device it came from. Devices describe themselves, so this helps to spot mix-ups but proves nothing.

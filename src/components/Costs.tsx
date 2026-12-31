@@ -1,8 +1,9 @@
 "use client";
 
-import { Fragment, useState, type FormEvent } from "react";
-import { isPerson, ITEMS, PEOPLE, type Expense, type Item, type Person } from "@/data/expense-items";
+import { Fragment, useEffect, useState, type FormEvent } from "react";
+import { isPerson, ITEMS, METHODS, PEOPLE, type Expense, type Item, type Method, type Person } from "@/data/expense-items";
 import { deleteExpense, retry, saveExpense, unlock, useShared } from "@/lib/sync";
+import { thisDevice } from "@/lib/device";
 import { dateFor, dayOf, fmtDate, rupees, setTrip, today, usePlan, type Budget } from "@/lib/trip";
 
 type Field = { k: keyof Budget; label: string; unit: string; min: number };
@@ -113,6 +114,7 @@ export function Costs() {
                 {rejected && "One expense could not be saved. Please add it again. "}
                 {waiting > 0 && `${waiting} ${waiting === 1 ? "change is" : "changes are"} saved on this phone and will upload when there is a signal.`}
               </p>
+              <ThisDevice />
               <Entries expenses={expenses} start={trip.start} onEdit={setEditing} />
             </>
           )}
@@ -206,10 +208,11 @@ export function ExpenseForm({ editing, houseboat, onDone }: { editing: Expense |
   const [note, setNote] = useState(editing?.note ?? "");
   // Each phone usually belongs to one person, so offer whoever paid last
   const [paidBy, setPaidBy] = useState<Person | "">(() => editing ? editing.paidBy : lastPayer());
+  const [method, setMethod] = useState<Method | "">(editing?.method ?? "");
   const [bad, setBad] = useState(false);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const ok = paidBy !== "" && saveExpense({ id: editing?.id, item, amount: Number(amount), date, note, paidBy });
+    const ok = paidBy !== "" && saveExpense({ id: editing?.id, item, amount: Number(amount), date, note, paidBy, method });
     setBad(!ok);
     if (!ok) return;
     if (!editing) {
@@ -222,6 +225,7 @@ export function ExpenseForm({ editing, houseboat, onDone }: { editing: Expense |
     // Keep the date and type, since the next one is often from the same stop
     setAmount("");
     setNote("");
+    setMethod("");
     onDone(`${rupees(Number(amount))} for ${ITEMS[item].toLowerCase()}`);
   };
   return (
@@ -239,11 +243,18 @@ export function ExpenseForm({ editing, houseboat, onDone }: { editing: Expense |
         <label>
           <span>Paid by</span>
           <select required value={paidBy} onChange={(e) => setPaidBy(e.target.value as Person | "")}>
-            <option value="" disabled>Choose a person</option>
+            <option value="" disabled>Choose</option>
             {PEOPLE.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
         </label>
-        <label className="note"><span>Note, optional</span><input type="text" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+        <label>
+          <span>Paid with</span>
+          <select value={method} onChange={(e) => setMethod(e.target.value as Method | "")}>
+            <option value="">Optional</option>
+            {Object.entries(METHODS).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
+          </select>
+        </label>
+        <label><span>Note</span><input type="text" maxLength={200} placeholder="Optional" value={note} onChange={(e) => setNote(e.target.value)} /></label>
       </div>
       {bad && <p className="spend-bad" role="alert">Check the amount, the date and who paid.</p>}
       <div className="spend-go">
@@ -252,6 +263,13 @@ export function ExpenseForm({ editing, houseboat, onDone }: { editing: Expense |
       </div>
     </form>
   );
+}
+
+/** Tells everyone that devices are recorded, and which one is theirs. */
+function ThisDevice() {
+  const [name, setName] = useState("");
+  useEffect(() => void thisDevice().then((d) => setName(d.name)), []);
+  return name && <p className="spend-note">This is {name}. We save it with every expense added, changed or deleted here.</p>;
 }
 
 function Entries({ expenses, start, onEdit }: { expenses: Expense[]; start: string; onEdit: (e: Expense) => void }) {
@@ -267,7 +285,7 @@ function Entries({ expenses, start, onEdit }: { expenses: Expense[]; start: stri
             <ul>
               {list.map((e) => (
                 <li key={e.id}>
-                  <span><b>{ITEMS[e.item]}</b><small>{[e.paidBy && `Paid by ${e.paidBy}`, e.note].filter(Boolean).join(", ")}</small></span>
+                  <span><b>{ITEMS[e.item]}</b><small>{[e.paidBy && `Paid by ${e.paidBy}${e.method ? `, ${METHODS[e.method]}` : ""}`, e.note].filter(Boolean).join(", ")}</small>{e.addedOn || e.changedOn ? <small>{[e.addedOn && `Added on ${e.addedOn}`, e.changedOn && `${e.addedOn ? "changed" : "Changed"} on ${e.changedOn}`].filter(Boolean).join(", ")}</small> : null}</span>
                   <b>{rupees(e.amount)}</b>
                   <button type="button" className="textbtn" onClick={() => onEdit(e)}>Edit<span className="sr"> {ITEMS[e.item]}, {rupees(e.amount)}</span></button>
                   <button type="button" className="textbtn" onClick={() => confirm(`Delete ${ITEMS[e.item]}, ${rupees(e.amount)}?`) && deleteExpense(e.id)}>Delete<span className="sr"> {ITEMS[e.item]}, {rupees(e.amount)}</span></button>

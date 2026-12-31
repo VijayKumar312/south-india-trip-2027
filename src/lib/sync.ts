@@ -1,6 +1,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { parseExpense, type Expense } from "@/data/expense-items";
 import type { Changes, Settings } from "@/data/settings";
+import { thisDevice } from "@/lib/device";
+import { newId } from "@/lib/id";
 
 type Op = { put: Expense } | { del: string };
 type Saved = {
@@ -76,8 +78,13 @@ function store(next: Partial<Saved>) {
   }
 }
 
-function send(url: string, init: { method?: string; body?: string } = {}) {
+async function send(url: string, init: { method?: string; body?: string } = {}) {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (init.method) {
+    const device = await thisDevice();
+    headers["x-trip-device"] = device.id;
+    headers["x-trip-device-name"] = encodeURIComponent(device.name);
+  }
   try {
     const key = localStorage.getItem(ACCESS_KEY);
     if (key) headers["x-trip-key"] = key;
@@ -201,13 +208,6 @@ export async function unlock(passcode: string): Promise<"ok" | "wrong" | "wait" 
 }
 
 // crypto.randomUUID is missing when a phone opens the dev site over plain http
-function newId() {
-  const b = crypto.getRandomValues(new Uint8Array(16));
-  b[6] = (b[6] & 0x0f) | 0x40;
-  b[8] = (b[8] & 0x3f) | 0x80;
-  return [...b].map((x, i) => ([4, 6, 8, 10].includes(i) ? "-" : "") + x.toString(16).padStart(2, "0")).join("");
-}
-
 export const subscribe = (f: () => void) => {
   subs.add(f);
   return () => subs.delete(f);
