@@ -18,6 +18,13 @@ npm run build && npm start
 - `public/map/`: `base.webp` and `strip.webp` are shaded satellite pictures, rebuilt with `scripts/bake-map.mjs`. `car.webp` is the car from 48 directions, rendered from the 3D model in commit `f7684ee`.
 - `src/lib/car.ts`: the car
 
+## Shared choices, phone layout and offline use
+
+- The group's plan, nights, start date, checklist, estimates and distances are rows in `trip_settings`, one per choice. `src/data/settings.ts` lists the keys, and `src/lib/sync.ts` keeps them and the expenses in step.
+- Every visit opens on the group's plan. Looking at another plan stays on that screen until someone chooses to follow it.
+- Up to 760px wide, each section is its own tab (`src/components/AppShell.tsx`). Wider screens show one long page.
+- `src/app/manifest.ts` makes the site installable. `public/sw.js` keeps the page, map and photos for use without a signal. It runs only in a production build. Raise `CACHE` in it to drop old copies.
+
 ## Expenses
 
 Expenses are kept in Neon Postgres, so everyone on the trip sees the same list. The table is created the first time the server needs it.

@@ -3,14 +3,18 @@ import { isId, parseExpense } from "@/data/expense-items";
 import { refuse } from "@/lib/access";
 import { db } from "@/lib/db";
 
+/** Everything the group shares: expenses, and the choices kept as settings. */
 export async function GET() {
   const no = await refuse();
   if (no) return no;
   const sql = await db();
-  const expenses = await sql`
+  const [expenses, settings] = await sql.transaction([
+    sql`
     select id, spent_on::text as date, item, amount::float8 as amount, note, paid_by as "paidBy"
-    from expenses where deleted_at is null order by spent_on desc, created_at desc`;
-  return Response.json({ expenses }, { headers: { "Cache-Control": "no-store" } });
+    from expenses where deleted_at is null order by spent_on desc, created_at desc`,
+    sql`select key, value from trip_settings order by key`,
+  ]);
+  return Response.json({ expenses, settings: Object.fromEntries(settings.map((s) => [s.key, s.value])) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 /** Adds or changes one expense. Sending the same one twice is harmless, so phones can retry. */

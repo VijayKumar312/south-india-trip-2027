@@ -1,4 +1,5 @@
 import { Journey } from "@/components/Journey";
+import { AppShell } from "@/components/AppShell";
 import { Costs } from "@/components/Costs";
 import { Checklist, Planner, RouteLink } from "@/components/Planner";
 import { PlanSwitch } from "@/components/PlanSwitch";
@@ -7,7 +8,7 @@ import { STOPS } from "@/data/stops";
 
 export default function Home() {
   return (
-    <>
+    <AppShell>
       <nav className="top" aria-label="Main">
         <PlanSwitch />
         <div className="top-links">
@@ -51,6 +52,6 @@ export default function Home() {
           </ul>
         </details>
       </footer>
-    </>
+    </AppShell>
   );
 }

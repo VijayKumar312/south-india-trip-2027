@@ -78,6 +78,7 @@ function Drive({ plan }: { plan: Plan }) {
       else frame(readout(plan, t));
     };
     const onResize = () => {
+      if (!el.offsetHeight) return; // another tab is open
       measure();
       handle?.resize();
       onScroll();

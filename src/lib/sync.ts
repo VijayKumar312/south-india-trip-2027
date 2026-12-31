@@ -1,13 +1,25 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { parseExpense, type Expense } from "@/data/expense-items";
+import type { Changes, Settings } from "@/data/settings";
 
 type Op = { put: Expense } | { del: string };
-type Saved = { list: Expense[]; queue: Op[]; opened: boolean };
+type Saved = {
+  list: Expense[];
+  queue: Op[];
+  opened: boolean;
+  /** Shared choices as last seen in the database. */
+  settings: Settings;
+  /** Choices made here and not sent yet. */
+  pending: Changes;
+  /** Choices from before they were shared. They only fill gaps. */
+  seed: Settings;
+};
 export type Access = "loading" | "ready" | "locked" | "setup" | "unreachable";
 type State = {
   access: Access;
   /** The database's expenses with this phone's unsent changes on top, newest day first. */
   expenses: Expense[];
+  settings: Settings;
   /** Changes still waiting for a signal. */
   waiting: number;
   /** Set when an expense could not be saved at all. */
@@ -17,13 +29,20 @@ type State = {
 const KEY = "south-india-trip-expenses";
 /** Proof that this device was unlocked. It is made from the passcode, but is not the passcode. */
 const ACCESS_KEY = "south-india-trip-access";
-const EMPTY: State = { access: "loading", expenses: [], waiting: 0, rejected: false };
+const EMPTY: State = { access: "loading", expenses: [], settings: {}, waiting: 0, rejected: false };
 const POLL_MS = 30_000;
+const TYPING_MS = 700;
 
-let saved: Saved = { list: [], queue: [], opened: false };
+let saved: Saved = { list: [], queue: [], opened: false, settings: {}, pending: {}, seed: {} };
 let state = EMPTY;
 let loaded = false, busy = false, again = false;
 const subs = new Set<() => void>();
+
+/** The database's choices with this phone's unsent ones on top. */
+function mergeSettings(): Settings {
+  const all = { ...saved.seed, ...saved.settings, ...saved.pending };
+  return Object.fromEntries(Object.entries(all).filter((e): e is [string, Settings[string]] => e[1] !== null));
+}
 
 function publish(patch: Partial<State> = {}) {
   const byId = new Map(saved.list.map((e) => [e.id, e]));
@@ -32,14 +51,18 @@ function publish(patch: Partial<State> = {}) {
     else byId.delete(op.del);
   }
   const expenses = [...byId.values()].sort((a, b) => b.date.localeCompare(a.date));
-  state = { ...state, expenses, waiting: saved.queue.length, ...patch };
+  const next = mergeSettings();
+  // Same object while nothing changed, so the page does not redraw for every check
+  const settings = JSON.stringify(next) === JSON.stringify(state.settings) ? state.settings : next;
+  state = { ...state, expenses, settings, waiting: saved.queue.length + Object.keys(saved.pending).length, ...patch };
   subs.forEach((f) => f());
 }
 
 function load() {
+  loaded = true;
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    if (raw) saved = { list: raw.list ?? [], queue: raw.queue ?? [], opened: !!raw.opened };
+    if (raw) saved = { list: raw.list ?? [], queue: raw.queue ?? [], opened: !!raw.opened, settings: raw.settings ?? {}, pending: raw.pending ?? {}, seed: raw.seed ?? {} };
   } catch {
     // Nothing readable: start from the database
   }
@@ -61,7 +84,7 @@ function send(url: string, init: { method?: string; body?: string } = {}) {
   } catch {
     // The cookie still opens it
   }
-  return fetch(url, { ...init, headers });
+  return fetch(url, { ...init, headers, keepalive: !!init.body });
 }
 function keepKey(key: string | null) {
   try {
@@ -71,6 +94,9 @@ function keepKey(key: string | null) {
     // The cookie still opens it
   }
 }
+
+const withChanges = (settings: Settings, changes: Changes) =>
+  Object.fromEntries(Object.entries({ ...settings, ...changes }).filter((e): e is [string, Settings[string]] => e[1] !== null));
 
 /** Sends waiting changes in order, then fetches everyone's expenses. */
 async function sync() {
@@ -93,9 +119,18 @@ async function sync() {
         store({ queue: saved.queue.filter((o) => o !== op), list: res.ok ? list : saved.list });
         publish(res.ok ? {} : { rejected: true });
       }
+      const { pending, seed } = saved;
+      if (Object.keys(pending).length || Object.keys(seed).length) {
+        const res = await send("/api/settings", { method: "PUT", body: JSON.stringify({ set: pending, seed }) });
+        if (!res.ok && res.status !== 400) return await stopped(res);
+        // Keep anything that was changed again while this was on its way
+        const left = Object.fromEntries(Object.entries(saved.pending).filter(([k, v]) => v !== pending[k]));
+        store({ pending: left, seed: {}, settings: res.ok ? withChanges(saved.settings, pending) : saved.settings });
+      }
       const res = await send("/api/expenses");
       if (!res.ok) return await stopped(res);
-      store({ list: (await res.json()).expenses, opened: true });
+      const { expenses, settings } = await res.json();
+      store({ list: expenses, settings, opened: true });
       publish({ access: "ready" });
     } while (again);
   } catch {
@@ -131,6 +166,26 @@ export function saveExpense(e: Omit<Expense, "id"> & { id?: string }) {
 }
 export const deleteExpense = (id: string) => push({ del: id });
 
+let typing: ReturnType<typeof setTimeout> | undefined;
+export function saveSettings(changes: Changes) {
+  store({ pending: { ...saved.pending, ...changes } });
+  publish();
+  // Wait for a pause, so typing a price does not send every digit
+  clearTimeout(typing);
+  typing = setTimeout(() => void sync(), TYPING_MS);
+}
+export function seedSettings(seed: Settings) {
+  store({ seed });
+  publish();
+}
+export function settingsNow(): Settings {
+  if (!loaded) {
+    load();
+    state = { ...state, settings: mergeSettings() };
+  }
+  return state.settings;
+}
+
 export async function unlock(passcode: string): Promise<"ok" | "wrong" | "wait" | "failed"> {
   try {
     const res = await send("/api/unlock", { method: "POST", body: JSON.stringify({ passcode }) });
@@ -153,22 +208,25 @@ function newId() {
   return [...b].map((x, i) => ([4, 6, 8, 10].includes(i) ? "-" : "") + x.toString(16).padStart(2, "0")).join("");
 }
 
-const subscribe = (f: () => void) => {
+export const subscribe = (f: () => void) => {
   subs.add(f);
   return () => subs.delete(f);
 };
 
-/** Everyone's expenses, refreshed while the page is on screen. */
-export function useExpenses() {
-  const now = useSyncExternalStore(subscribe, () => state, () => EMPTY);
+export const useShared = () => useSyncExternalStore(subscribe, () => state, () => EMPTY);
+
+/** Keeps this phone and the database in step while the page is on screen. Used once, by the app shell. */
+export function useSync() {
   useEffect(() => {
-    if (!loaded) {
-      loaded = true;
-      load();
-      publish(saved.opened ? { access: "ready" } : {});
-    }
+    if (!loaded) load();
+    publish(saved.opened ? { access: "ready" } : {});
     const refresh = () => {
       if (document.visibilityState === "visible") void sync();
+    };
+    const hide = () => {
+      // Do not lose the last edit when the app is closed straight after it
+      if (document.visibilityState === "hidden" && Object.keys(saved.pending).length) void sync();
+      else refresh();
     };
     const otherTab = (e: StorageEvent) => {
       if (e.key === KEY) {
@@ -180,14 +238,13 @@ export function useExpenses() {
     const timer = setInterval(refresh, POLL_MS);
     addEventListener("online", refresh);
     addEventListener("storage", otherTab);
-    document.addEventListener("visibilitychange", refresh);
+    document.addEventListener("visibilitychange", hide);
     return () => {
       clearInterval(timer);
       removeEventListener("online", refresh);
       removeEventListener("storage", otherTab);
-      document.removeEventListener("visibilitychange", refresh);
+      document.removeEventListener("visibilitychange", hide);
     };
   }, []);
-  return now;
 }
 export const retry = () => void sync();

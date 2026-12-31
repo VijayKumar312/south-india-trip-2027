@@ -9,7 +9,7 @@ const KX = Math.cos((12.3 * Math.PI) / 180);
 const X = (lon: number) => lon * KX;
 const Y = (lat: number) => -lat;
 /** Middle of the whole route, and the degrees of latitude that fit it, on wide and tall screens. */
-const ALL = { x: X(77.35), wide: { y: Y(12.5), span: 11.6 }, tall: { y: Y(12.1), span: 17 } };
+const ALL = { x: X(77.35), wide: { y: Y(12.5), span: 11.6 }, tall: { y: Y(12.1), span: 18 } };
 const SEA = "#11475a";
 /** Where the way out and the way home part, in every plan. You pass it, but do not stop. */
 export const JUNCTION = { name: "Bengaluru", native: "ಬೆಂಗಳೂರು", lang: "kn", lon: 77.58, lat: 13.015 };
@@ -122,7 +122,7 @@ export async function createMap(
     span = lerp(span, all.span, over);
     const k = H / span; // pixels per degree
     const x0 = W / 2 + (tall ? 0 : Math.min(270, W * 0.2)) - lerp(cx, ALL.x, over) * k;
-    const y0 = H / 2 - (tall ? H * lerp(0.26, 0.17, over) : 0) - lerp(cy, all.y, over) * k;
+    const y0 = H / 2 - (tall ? H * lerp(0.26, 0.155, over) : 0) - lerp(cy, all.y, over) * k;
 
     const c = ctx!;
     c.setTransform(ratio, 0, 0, ratio, 0, 0);

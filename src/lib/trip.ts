@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { PEOPLE } from "@/data/expense-items";
 import { PLANS, type Plan } from "@/data/plans";
+import type { Changes, Settings } from "@/data/settings";
+import { saveSettings, seedSettings, settingsNow, subscribe } from "@/lib/sync";
 
 /** Routing times are free-flow. Add a margin for towns, ghats and traffic. */
 export const TIME_MARGIN = 1.2;
@@ -10,7 +12,10 @@ export const NIGHT_LEG = 1;
 export const NIGHT_START = "21:00";
 
 export type Trip = {
+  /** The plan on this screen. */
   planId: string;
+  /** The plan the group is following, which every visit opens on. */
+  groupPlanId: string;
   /** Nights per stop, for each plan. */
   nights: Record<string, Record<string, number>>;
   start: string;
@@ -30,6 +35,7 @@ export type Budget = {
  */
 const DEFAULTS: Trip = {
   planId: PLANS[0].id,
+  groupPlanId: PLANS[0].id,
   nights: Object.fromEntries(PLANS.map((p) => [p.id, Object.fromEntries(p.stops.map((s) => [s.id, s.nights]))])),
   start: "2027-01-05",
   done: {},
@@ -37,79 +43,96 @@ const DEFAULTS: Trip = {
   km: {},
 };
 
-const KEY = "south-india-trip-v5";
+/** One entry per choice, named as in data/settings.ts. */
+function flatten(t: Trip): Settings {
+  const out: Settings = { start: t.start };
+  for (const [plan, stops] of Object.entries(t.nights)) for (const [stop, n] of Object.entries(stops)) out[`nights.${plan}.${stop}`] = n;
+  for (const [task, done] of Object.entries(t.done)) out[`done.${task}`] = done;
+  for (const [field, n] of Object.entries(t.budget)) out[`budget.${field}`] = n;
+  for (const [plan, n] of Object.entries(t.km)) out[`km.${plan}`] = n;
+  return out;
+}
+function difference(from: Trip, to: Trip) {
+  const a = flatten(from), b = flatten(to), out: Changes = {};
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[k] !== b[k]) out[k] = b[k] ?? null;
+  return out;
+}
+/** The suggested trip with the group's choices on top. Anything unknown is ignored. */
+function build(settings: Settings, viewing: string | null): Trip {
+  const t: Trip = { ...DEFAULTS, nights: Object.fromEntries(Object.entries(DEFAULTS.nights).map(([p, n]) => [p, { ...n }])), done: {}, km: {}, budget: { ...DEFAULTS.budget } };
+  for (const [key, v] of Object.entries(settings)) {
+    const [kind, a, b] = key.split(".");
+    if (kind === "plan" && PLANS.some((p) => p.id === v)) t.groupPlanId = v as string;
+    else if (kind === "start" && typeof v === "string") t.start = v;
+    else if (kind === "nights" && typeof v === "number" && t.nights[a]?.[b] !== undefined) t.nights[a][b] = v;
+    else if (kind === "done" && typeof v === "boolean") t.done[a] = v;
+    else if (kind === "budget" && typeof v === "number" && a in t.budget) t.budget[a as keyof Budget] = v;
+    else if (kind === "km" && typeof v === "number") t.km[a] = v;
+  }
+  t.planId = viewing ?? t.groupPlanId;
+  return t;
+}
 
-/** Plans were numbered before their order changed. */
-const OLD_IDS: Record<string, string> = { p1: "soul", p2: "trail", p3: "sunset" };
-const renamed = <T,>(o: Record<string, T> = {}) => Object.fromEntries(Object.entries(o).map(([k, v]) => [OLD_IDS[k] ?? k, v]));
-
-/** Starting figures from earlier versions. A saved one that matches was never the visitor's own. */
-const OLD_BUDGET: Partial<Record<keyof Budget, number[]>> = {
-  people: [0, 4], rooms: [2], room: [3000], houseboat: [12000], food: [800], local: [15], kmpl: [15], fuel: [108], tolls: [3500], extras: [8500, 12000],
-};
-const dropOld = (b: Partial<Budget> = {}) =>
-  Object.fromEntries(Object.entries(b).filter(([k, v]) => !OLD_BUDGET[k as keyof Budget]?.includes(v)));
-
-let state: Trip = DEFAULTS;
-let loaded = false;
-const subs = new Set<() => void>();
+// Looking at another plan stays on this screen, until someone makes it the group's plan
+let viewing: string | null = null;
+let from: Settings | null = null, trip = DEFAULTS;
 
 function read(): Trip {
-  if (!loaded) {
-    loaded = true;
-    try {
-      const get = (k: string) => JSON.parse(localStorage.getItem(k) ?? "null");
-      let raw = get(KEY);
-      if (!raw) {
-        // Before v3 there was a single plan, the Great Southern Trail
-        const v4 = get("south-india-trip-v4"), v3 = get("south-india-trip-v3"), v2 = get("south-india-trip-v2"), v1 = get("south-india-trip");
-        if (v4) raw = v4;
-        else if (v3) raw = v3;
-        else if (v2) raw = { ...v2, nights: { p2: v2.nights } };
-        else if (v1) raw = { done: v1.done, budget: v1.budget };
-        if (raw) {
-          raw.budget = dropOld(raw.budget);
-          raw.nights = renamed(raw.nights);
-          raw.km = renamed(raw.km);
-        }
-      }
-      if (raw)
-        state = {
-          // Every visit opens on Plan 1, whatever was open last time
-          planId: DEFAULTS.planId,
-          nights: Object.fromEntries(PLANS.map((p) => [p.id, { ...DEFAULTS.nights[p.id], ...raw.nights?.[p.id] }])),
-          start: typeof raw.start === "string" ? raw.start : DEFAULTS.start,
-          done: raw.done ?? {},
-          km: raw.km ?? {},
-          budget: { ...DEFAULTS.budget, ...raw.budget },
-        };
-    } catch {
-      // Storage blocked or corrupt: carry on with the suggested plan.
-    }
+  const settings = settingsNow();
+  if (settings !== from || trip.planId !== (viewing ?? trip.groupPlanId)) {
+    from = settings;
+    trip = build(settings, viewing);
   }
-  return state;
+  return trip;
 }
 
-export function setTrip(patch: Partial<Trip>) {
-  state = { ...read(), ...patch };
-  try {
-    localStorage.setItem(KEY, JSON.stringify(state));
-  } catch {
-    // Not persisted, still works for this visit.
-  }
-  subs.forEach((f) => f());
+const watchers = new Set<() => void>();
+export function setTrip(patch: Partial<Omit<Trip, "planId" | "groupPlanId">>) {
+  const now = read(), changes = difference(now, { ...now, ...patch });
+  if (Object.keys(changes).length) saveSettings(changes);
 }
+export function viewPlan(id: string) {
+  viewing = id;
+  watchers.forEach((f) => f());
+}
+export const followPlan = (id: string) => saveSettings({ plan: id });
 export const setNights = (planId: string, id: string, n: number) => {
   const all = read().nights;
   setTrip({ nights: { ...all, [planId]: { ...all[planId], [id]: n } } });
 };
 export const resetNights = (planId: string) => setTrip({ nights: { ...read().nights, [planId]: DEFAULTS.nights[planId] } });
 
+/** Choices this phone made before they were shared. They fill gaps, and never replace what the group has set. */
+export function bringOldChoices() {
+  const OLD = "south-india-trip-v5";
+  try {
+    const raw = JSON.parse(localStorage.getItem(OLD) ?? "null");
+    if (!raw) return;
+    const old: Trip = {
+      ...DEFAULTS,
+      nights: Object.fromEntries(PLANS.map((p) => [p.id, { ...DEFAULTS.nights[p.id], ...raw.nights?.[p.id] }])),
+      start: typeof raw.start === "string" ? raw.start : DEFAULTS.start,
+      done: raw.done ?? {},
+      km: raw.km ?? {},
+      budget: { ...DEFAULTS.budget, ...raw.budget },
+    };
+    const seed = Object.fromEntries(Object.entries(difference(DEFAULTS, old)).filter((e): e is [string, Settings[string]] => e[1] !== null));
+    if (Object.keys(seed).length) seedSettings(seed);
+    localStorage.removeItem(OLD);
+  } catch {
+    // Nothing usable from before
+  }
+}
+
 export const useTrip = () =>
   useSyncExternalStore(
     (f) => {
-      subs.add(f);
-      return () => subs.delete(f);
+      const stop = subscribe(f);
+      watchers.add(f);
+      return () => {
+        stop();
+        watchers.delete(f);
+      };
     },
     read,
     () => DEFAULTS,

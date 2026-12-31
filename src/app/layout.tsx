@@ -12,8 +12,9 @@ const ml = Anek_Malayalam({ subsets: ["malayalam"], variable: "--f-ml", display:
 export const metadata: Metadata = {
   title: "South India by road, 2027",
   description: "A road trip from Wanaparthy to Kanyakumari and home: the route on a map, a day planner, costs and a checklist.",
+  appleWebApp: { capable: true, title: "South India", statusBarStyle: "black-translucent" },
 };
-export const viewport: Viewport = { themeColor: "#11475a" };
+export const viewport: Viewport = { themeColor: "#045a3c", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

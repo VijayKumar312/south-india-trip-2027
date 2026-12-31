@@ -2,7 +2,7 @@
 
 import { Fragment, useState, type FormEvent } from "react";
 import { isPerson, ITEMS, PEOPLE, type Expense, type Item, type Person } from "@/data/expense-items";
-import { deleteExpense, retry, saveExpense, unlock, useExpenses } from "@/lib/expenses";
+import { deleteExpense, retry, saveExpense, unlock, useShared } from "@/lib/sync";
 import { dateFor, dayOf, fmtDate, rupees, setTrip, today, usePlan, type Budget } from "@/lib/trip";
 
 type Field = { k: keyof Budget; label: string; unit: string; min: number };
@@ -41,7 +41,7 @@ type Line = { item: Item; name: string; estimate: number };
 
 export function Costs() {
   const { trip, plan: chosen, nights, days: plan } = usePlan();
-  const { access, expenses, waiting, rejected } = useExpenses();
+  const { access, expenses, waiting, rejected } = useShared();
   const [editing, setEditing] = useState<Expense | null>(null);
   const b = trip.budget;
   const sleepsAfloat = chosen.stops.some((s) => s.houseboat);

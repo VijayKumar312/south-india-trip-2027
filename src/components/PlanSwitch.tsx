@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { PLANS } from "@/data/plans";
-import { schedule, setTrip, usePlan } from "@/lib/trip";
+import { schedule, usePlan, viewPlan } from "@/lib/trip";
 
 /** Switch plans without losing your place: the section or stop on screen stays put if the other plan has it. */
 function choosePlan(id: string) {
@@ -13,7 +13,7 @@ function choosePlan(id: string) {
     return r.top <= mid && r.bottom >= mid;
   });
   const anchor = here?.id, before = here?.getBoundingClientRect().top ?? 0;
-  flushSync(() => setTrip({ planId: id }));
+  flushSync(() => viewPlan(id));
   const now = anchor ? document.getElementById(anchor) : null;
   const top = now ? now.getBoundingClientRect().top + scrollY - Math.min(before, 100) : 0;
   scrollTo({ top, behavior: "instant" });
@@ -79,7 +79,7 @@ export function PlanSwitch() {
               >
                 <b>{p.label}</b>
                 <span>{p.name}</span>
-                <small>{d.days} days, {p.stops.filter((s) => s.kind === "stop").length} stops, {d.km.toLocaleString("en-IN")} km</small>
+                <small>{p.id === trip.groupPlanId && "The group's plan. "}{d.days} days, {p.stops.filter((s) => s.kind === "stop").length} stops, {d.km.toLocaleString("en-IN")} km</small>
               </button>
             );
           })}

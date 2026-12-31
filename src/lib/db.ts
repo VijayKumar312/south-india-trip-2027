@@ -25,6 +25,11 @@ export async function db() {
       deleted_at timestamptz
     )`,
     sql`alter table expenses add column if not exists paid_by text not null default ''`,
+    sql`create table if not exists trip_settings (
+      key text primary key,
+      value jsonb not null,
+      updated_at timestamptz not null default now()
+    )`,
     sql`create table if not exists failed_unlocks (at timestamptz not null default now())`,
   ]);
   try {

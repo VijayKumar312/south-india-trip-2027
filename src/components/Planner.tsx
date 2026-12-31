@@ -1,8 +1,10 @@
 "use client";
 
 import { Fragment } from "react";
+import { PLANS } from "@/data/plans";
 import type { Stop } from "@/data/stops";
-import { dateFor, fmtDate, fmtHours, LONG_DAY_H, NIGHT_LEG, NIGHT_START, resetNights, setNights, setTrip, usePlan } from "@/lib/trip";
+import { SyncNote } from "./SyncNote";
+import { dateFor, fmtDate, fmtHours, LONG_DAY_H, NIGHT_LEG, NIGHT_START, resetNights, setNights, setTrip, followPlan, usePlan, viewPlan } from "@/lib/trip";
 
 function season(d: Date): string {
   const m = d.getMonth();
@@ -43,8 +45,16 @@ export function Planner() {
     <section className="days" id="days" aria-labelledby="days-h">
       <div className="days-side">
         <h2 id="days-h">Plan the days</h2>
+        {trip.groupPlanId !== chosen.id && (
+          <div className="follow">
+            <p>You are looking at {chosen.label}. The group is following {PLANS.find((p) => p.id === trip.groupPlanId)!.label}.</p>
+            <button type="button" className="btn" onClick={() => followPlan(chosen.id)}>Follow {chosen.label} instead</button>
+            <button type="button" className="textbtn" onClick={() => viewPlan(trip.groupPlanId)}>Go back</button>
+          </div>
+        )}
+        <SyncNote />
         <p><b>{chosen.name}.</b> {chosen.about}{chosen.leftOut && ` ${chosen.leftOut}`}</p>
-        <p>Add or drop nights and the whole plan moves with you. It saves in this browser.</p>
+        <p>Add or drop nights and the whole plan moves with you. Everyone on the trip sees the change.</p>
         <label className="date">
           <span>Leaving Wanaparthy on</span>
           <input type="date" value={trip.start} onChange={(e) => setTrip({ start: e.target.value })} />
@@ -80,7 +90,7 @@ export function Planner() {
             <li data-stay={n > 0 || undefined}>
               <div className="b-day">{!same && <><b>Day {r.arrive}</b>{d && <span>{fmtDate(d)}</span>}</>}</div>
               <div className="b-stop">
-                <b>{s.name}</b> <i lang={s.lang}>{s.native}</i>
+                {s.kind === "home" ? <b>{s.name}</b> : <a href={`#${s.id}`}><b>{s.name}</b></a>} <i lang={s.lang}>{s.native}</i>
                 {i > 0 && <span>{r.km} km, about {fmtHours(r.hours)}</span>}
                 {i === 0 && <span>Leave at {NIGHT_START} and drive through the night</span>}
                 {i === NIGHT_LEG && <span className="warn">Overnight drive. Take two drivers and swap often.</span>}
@@ -103,7 +113,7 @@ export function Planner() {
               return (
                 <li key={offset}>
                   <div className="b-day"><b>Day {day}</b>{date && <span>{fmtDate(date)}</span>}</div>
-                  <div className="b-stop"><b>{s.name}</b><span>{text}</span></div>
+                  <div className="b-stop"><a href={`#${s.id}`}><b>{s.name}</b></a><span>{text}</span></div>
                 </li>
               );
             })}
@@ -144,6 +154,7 @@ export function Checklist() {
   return (
     <section className="tasks" id="before" aria-labelledby="before-h">
       <h2 id="before-h">Before you leave</h2>
+      <SyncNote />
       <p aria-live="polite">{left ? `${left} of ${TASKS.length} left to do.` : "All done. Fill the tank."}</p>
       <ul>
         {TASKS.map((t) => (
