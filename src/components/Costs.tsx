@@ -103,8 +103,8 @@ export function Costs() {
     <>
       <section className="costs" id="costs" aria-labelledby="costs-h">
         <div>
-          <h2 id="costs-h">Trip costs</h2>
-          <p>Add each expense as you pay it. The total starts from what is already known and updates with every entry.</p>
+          <h2 id="costs-h">Our costs</h2>
+          <p>We add each expense as we pay it. The total starts from what we already know and updates with every entry.</p>
           <NotReady />
           {access === "ready" && (
             <>
@@ -144,11 +144,11 @@ export function Costs() {
       </section>
       <section className="estimates" id="estimates" aria-labelledby="est-h">
         <h2 id="est-h">Estimates</h2>
-        <p>Diesel, car rent and tolls are filled in. Every other price is 0 until you know it. An estimate counts until your expenses go past it.</p>
+        <p>We have filled in diesel, car rent and tolls. Every other price is 0 until we know it. An estimate counts until our expenses go past it.</p>
         <div className="est-groups">
           <fieldset>
             <legend>Travel</legend>
-            <p>Rent runs from the morning after you leave to the day you get home. Tolls add up published FASTag rates.</p>
+            <p>Rent runs from the morning after we leave to the day we get home. Tolls add up published FASTag rates.</p>
             <div className="fields">
               <NumberField
                 label="Distance" unit={own === undefined ? "km, from the mapped route" : `km. The mapped route is ${mapped}`} min={1} value={km}
@@ -159,12 +159,12 @@ export function Costs() {
           </fieldset>
           <fieldset>
             <legend>Stay</legend>
-            <p>This plan needs rooms for {roomNights} {roomNights === 1 ? "night" : "nights"}. The first night is spent driving.</p>
+            <p>We need rooms for {roomNights} {roomNights === 1 ? "night" : "nights"}. We spend the first night driving.</p>
             <div className="fields">{STAY.filter((f) => f.k !== "houseboat" || sleepsAfloat).map(field)}</div>
           </fieldset>
           <fieldset>
             <legend>Food and visits</legend>
-            <p>Food is counted for every traveller on all {plan.days} days.</p>
+            <p>We count food for each of us on all {plan.days} days.</p>
             <div className="fields">{FOOD.map(field)}</div>
           </fieldset>
         </div>
@@ -178,10 +178,10 @@ export function NotReady() {
   const { access } = useShared();
   return (
     <>
-      {access === "loading" && <p className="spend-note">Opening your expenses…</p>}
+      {access === "loading" && <p className="spend-note">Opening our expenses…</p>}
       {access === "setup" && <p className="spend-note">Expenses are switched off until a passcode is set. Add TRIP_PASSCODE to the project&apos;s environment variables, then deploy again.</p>}
       {access === "unreachable" && (
-        <p className="spend-note">Your expenses could not be opened. Check your signal. <button type="button" className="textbtn" onClick={retry}>Try again</button></p>
+        <p className="spend-note">Our expenses could not be opened. There may be no signal. <button type="button" className="textbtn" onClick={retry}>Try again</button></p>
       )}
       {access === "locked" && <Unlock />}
     </>
@@ -243,7 +243,7 @@ export function ExpenseForm({ editing, houseboat, onDone }: { editing: Expense |
             {PEOPLE.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
         </label>
-        <label className="note"><span>Note, if you like</span><input type="text" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+        <label className="note"><span>Note, optional</span><input type="text" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} /></label>
       </div>
       {bad && <p className="spend-bad" role="alert">Check the amount, the date and who paid.</p>}
       <div className="spend-go">
@@ -255,7 +255,7 @@ export function ExpenseForm({ editing, houseboat, onDone }: { editing: Expense |
 }
 
 function Entries({ expenses, start, onEdit }: { expenses: Expense[]; start: string; onEdit: (e: Expense) => void }) {
-  if (!expenses.length) return <p className="spend-note">No expenses yet. Your first one will show here.</p>;
+  if (!expenses.length) return <p className="spend-note">No expenses yet. Our first one will show here.</p>;
   const dates = [...new Set(expenses.map((e) => e.date))];
   return (
     <ol className="entries">
@@ -284,7 +284,7 @@ function Entries({ expenses, start, onEdit }: { expenses: Expense[]; start: stri
 const UNLOCK_ERRORS = {
   wrong: "That is not the passcode. Try again.",
   wait: "Too many wrong tries. Wait 15 minutes.",
-  failed: "The passcode could not be checked. Try again when you have a signal.",
+  failed: "The passcode could not be checked. Try again when there is a signal.",
 };
 
 function Unlock() {

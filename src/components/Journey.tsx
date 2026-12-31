@@ -166,11 +166,11 @@ function Drive({ plan }: { plan: Plan }) {
             <h1>{plan.name}</h1>
             <p>
               {plan.intro} {COUNT[visits] ?? visits} stops, {days.days} days and {days.km.toLocaleString("en-IN")} km, including the road home.
-              {start && ` You leave on the night of ${fmtDate(start)}.`}
+              {start && ` We leave on the night of ${fmtDate(start)}.`}
             </p>
             <div className="hero-cta">
               <button type="button" className="btn" onClick={() => goTo(1)}>Start the drive</button>
-              <a className="btn ghost" href="#days">Plan the days</a>
+              <a className="btn ghost" href="#days">See our days</a>
             </div>
           </div>
         </header>
@@ -180,8 +180,8 @@ function Drive({ plan }: { plan: Plan }) {
         <section className="finale" data-key={LAST}>
           <div>
             <h2>Home again, by a different road</h2>
-            <p>The last stretch runs up NH44 past Bengaluru, Anantapur and Kurnool to Wanaparthy.</p>
-            <a className="btn" href="#days">Plan the days</a>
+            <p>Our last stretch runs up NH44 past Bengaluru, Anantapur and Kurnool to Wanaparthy.</p>
+            <a className="btn" href="#days">See our days</a>
           </div>
         </section>
       </div>
@@ -218,13 +218,13 @@ function StopCard({ stop, i, onPhoto }: { stop: Stop; i: number; onPhoto: (i: nu
         </div>
       )}
       <div className="leg-body">
-        {prev.state !== stop.state && <p className="border">You cross into {stop.state}</p>}
+        {prev.state !== stop.state && <p className="border">We cross into {stop.state}</p>}
         <h3>{stop.line}</h3>
         <p>{stop.body}</p>
         {stop.plan && (
           <div className="dayplan">
             <h4>{n >= stop.plan.minNights ? `Day ${row.arrive + stop.plan.offset}` : "One full day"}, {stop.plan.title}</h4>
-            {n < stop.plan.minNights && <p className="short">Stay at least two nights in {stop.name} to fit this in.</p>}
+            {n < stop.plan.minNights && <p className="short">We need at least two nights in {stop.name} to fit this in.</p>}
             <ol>
               {stop.plan.items.map((p) => (
                 <li key={p.time}>
@@ -243,11 +243,11 @@ function StopCard({ stop, i, onPhoto }: { stop: Stop; i: number; onPhoto: (i: nu
             </ol>
           </div>
         )}
-        {stop.plan && <h4>{stop.plan.more}</h4>}
+        <h4>{stop.plan ? `${stop.plan.more}, we can` : "What we do here"}</h4>
         <ul>{stop.todo.map((t) => <li key={t}>{t}</li>)}</ul>
         <p className="know"><strong>Good to know.</strong> {stop.know}</p>
         <p className="links">
-          <a href={dir} target="_blank" rel="noreferrer">Directions from {prev.name}</a>
+          <a href={dir} target="_blank" rel="noreferrer">Our route from {prev.name}</a>
           {stop.link && <a href={stop.link.href} target="_blank" rel="noreferrer">{stop.link.label}</a>}
         </p>
       </div>

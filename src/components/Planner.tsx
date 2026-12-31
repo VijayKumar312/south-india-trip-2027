@@ -10,7 +10,7 @@ function season(d: Date): string {
   const m = d.getMonth();
   if (m >= 5 && m <= 8) return "Monsoon season. The falls are at their fullest, but ghat roads can close and the sea is rough.";
   if (m === 1 || m === 2) return "Good weather. Eravikulam in Munnar is usually closed for the calving season.";
-  if (m === 3 || m === 4) return "Hill-station high season. Apply for both e-passes early and expect heat on the plains.";
+  if (m === 3 || m === 4) return "Hill-station high season. We apply for both e-passes early and expect heat on the plains.";
   if (m === 9) return "Late rains are possible, especially in Tamil Nadu. Everything is very green.";
   return "Cool and mostly dry. This is peak season in Keralam, and Sabarimala pilgrims add traffic until mid-January.";
 }
@@ -23,7 +23,7 @@ function staying(s: Stop, nights: number) {
     if (offset < nights) {
       // Only a plan written for a full day fits here. The others end with a drive.
       const full = p && p.minNights > offset;
-      out.push({ offset, text: full ? `Full day here, ${p.title}` : "Full day here" });
+      out.push({ offset, text: full ? `We have the full day here, ${p.title}` : "We have the full day here" });
     } else if (p && s.kind === "stop") {
       out.push({ offset, text: p.title[0].toUpperCase() + p.title.slice(1) });
     }
@@ -44,19 +44,19 @@ export function Planner() {
   return (
     <section className="days" id="days" aria-labelledby="days-h">
       <div className="days-side">
-        <h2 id="days-h">Plan the days</h2>
+        <h2 id="days-h">Our days</h2>
         {trip.groupPlanId !== chosen.id && (
           <div className="follow">
-            <p>You are looking at {chosen.label}. The group is following {PLANS.find((p) => p.id === trip.groupPlanId)!.label}.</p>
+            <p>This is {chosen.label}. We are following {PLANS.find((p) => p.id === trip.groupPlanId)!.label}.</p>
             <button type="button" className="btn" onClick={() => followPlan(chosen.id)}>Follow {chosen.label} instead</button>
             <button type="button" className="textbtn" onClick={() => viewPlan(trip.groupPlanId)}>Go back</button>
           </div>
         )}
         <SyncNote />
         <p><b>{chosen.name}.</b> {chosen.about}{chosen.leftOut && ` ${chosen.leftOut}`}</p>
-        <p>Add or drop nights and the whole plan moves with you. Everyone on the trip sees the change.</p>
+        <p>When we add or drop a night, the rest of the plan moves with it, and all of us see the change.</p>
         <label className="date">
-          <span>Leaving Wanaparthy on</span>
+          <span>We leave Wanaparthy on</span>
           <input type="date" value={trip.start} onChange={(e) => setTrip({ start: e.target.value })} />
         </label>
         <dl className="totals" aria-live="polite">
@@ -71,8 +71,8 @@ export function Planner() {
             {my.leave > my.arrive && (
               <p>
                 {sunday
-                  ? "You are in Mysuru on a Sunday evening, so you can see the palace lit up."
-                  : "You miss a Sunday evening in Mysuru, when the palace is lit. Shift the start date if you want to see it."}
+                  ? "We are in Mysuru on a Sunday evening, so we can see the palace lit up."
+                  : "We miss a Sunday evening in Mysuru, when the palace is lit. We can shift the start date if we want to see it."}
               </p>
             )}
           </div>
@@ -92,10 +92,10 @@ export function Planner() {
               <div className="b-stop">
                 {s.kind === "home" ? <b>{s.name}</b> : <a href={`#${s.id}`}><b>{s.name}</b></a>} <i lang={s.lang}>{s.native}</i>
                 {i > 0 && <span>{r.km} km, about {fmtHours(r.hours)}</span>}
-                {i === 0 && <span>Leave at {NIGHT_START} and drive through the night</span>}
-                {i === NIGHT_LEG && <span className="warn">Overnight drive. Take two drivers and swap often.</span>}
+                {i === 0 && <span>We leave at {NIGHT_START} and drive through the night</span>}
+                {i === NIGHT_LEG && <span className="warn">Overnight drive. Two of us drive and swap often.</span>}
                 {r.dayHours !== null && i !== NIGHT_LEG && r.dayHours >= LONG_DAY_H && (
-                  <span className="warn">Long day: {fmtHours(r.dayHours)} of driving. Share the wheel or add a halt.</span>
+                  <span className="warn">Long day: {fmtHours(r.dayHours)} of driving. We share the wheel or add a halt.</span>
                 )}
               </div>
               {s.kind === "home" ? (
@@ -126,24 +126,24 @@ export function Planner() {
 }
 
 const ALL_TASKS: { id: string; t: string; d: string; href?: string; link?: string; plan?: string }[] = [
-  { id: "mysuru-room", t: "Day room in Mysuru", d: "Ask for check-in at 07:00 so everyone can wash and rest." },
-  { id: "epass-n", t: "Nilgiris e-pass", d: "Needed for Ooty with a car registered elsewhere. Free.", href: "https://epass.tnega.org", link: "Apply" },
-  { id: "epass-k", t: "Kodaikanal e-pass", d: "A second application, for different dates.", href: "https://epass.tnega.org", link: "Apply" },
-  { id: "train", t: "Nilgiri Mountain Railway seats", d: "The toy train sells out quickly. Book as soon as your dates open.", href: "https://www.irctc.co.in", link: "IRCTC" },
-  { id: "safari", t: "Bandipur road hours", d: "Confirm the forest road still shuts at 21:00.", href: "https://bandipurtr.in", link: "Check" },
-  { id: "boat", t: "Alappuzha houseboat", d: "Agree on route, meals and parking in writing.", plan: "trail" },
-  { id: "shikara", t: "Alappuzha homestay and shikara", d: "Book the boat for 16:45, and ask about leaving at 05:00.", plan: "soul" },
-  { id: "shikara-noon", t: "Alappuzha shikara", d: "Book an hour and a half from 11:30.", plan: "sunset" },
-  { id: "tvm", t: "Trivandrum hotel near the temple", d: "Walking distance helps, since you queue at 05:45.", plan: "sunset" },
-  { id: "ferry", t: "Vivekananda Rock ferry", d: "Check for online tickets, so you can skip the afternoon queue.", href: "https://kanniyakumari.nic.in", link: "Check", plan: "sunset" },
-  { id: "madurai", t: "Madurai hotel by the highway", d: "Tell them you will arrive at about 23:00.", plan: "sunset" },
-  { id: "stay", t: "Kumbalangi homestay", d: "Ask the family to arrange the canoe trip too.", plan: "trail" },
+  { id: "mysuru-room", t: "Day room in Mysuru", d: "We ask for check-in at 07:00 so all of us can wash and rest." },
+  { id: "epass-n", t: "Nilgiris e-pass", d: "We need it for Ooty, since our car is registered elsewhere. Free.", href: "https://epass.tnega.org", link: "Apply" },
+  { id: "epass-k", t: "Kodaikanal e-pass", d: "Our second application, for different dates.", href: "https://epass.tnega.org", link: "Apply" },
+  { id: "train", t: "Nilgiri Mountain Railway seats", d: "The toy train sells out quickly. We book as soon as our dates open.", href: "https://www.irctc.co.in", link: "IRCTC" },
+  { id: "safari", t: "Bandipur road hours", d: "We confirm the forest road still shuts at 21:00.", href: "https://bandipurtr.in", link: "Check" },
+  { id: "boat", t: "Alappuzha houseboat", d: "We agree on route, meals and parking in writing.", plan: "trail" },
+  { id: "shikara", t: "Alappuzha homestay and shikara", d: "We book the boat for 16:45, and ask about leaving at 05:00.", plan: "soul" },
+  { id: "shikara-noon", t: "Alappuzha shikara", d: "We book an hour and a half from 11:30.", plan: "sunset" },
+  { id: "tvm", t: "Trivandrum hotel near the temple", d: "Walking distance helps, since we queue at 05:45.", plan: "sunset" },
+  { id: "ferry", t: "Vivekananda Rock ferry", d: "We check for online tickets, so we can skip the afternoon queue.", href: "https://kanniyakumari.nic.in", link: "Check", plan: "sunset" },
+  { id: "madurai", t: "Madurai hotel by the highway", d: "We tell them we arrive at about 23:00.", plan: "sunset" },
+  { id: "stay", t: "Kumbalangi homestay", d: "We ask the family to arrange the canoe trip too.", plan: "trail" },
   { id: "dress", t: "Temple clothes", d: "Mundu for men, saree or long skirt for women." },
   { id: "car", t: "Car service", d: "Brakes, coolant, tyres and spare. The ghats are hard on all of them." },
-  { id: "tag", t: "FASTag balance", d: "There are tolls on NH44 both ways." },
-  { id: "papers", t: "Car papers", d: "Licence, RC, insurance and pollution certificate, on DigiLocker too." },
+  { id: "tag", t: "FASTag balance", d: "We pay tolls on NH44 both ways." },
+  { id: "papers", t: "Car papers", d: "Our licences, RC, insurance and pollution certificate, on DigiLocker too." },
   { id: "warm", t: "Warm layer and rain jacket", d: "Ooty, Kodaikanal and Munnar are cold at night all year." },
-  { id: "offline", t: "Offline maps", d: "Signal drops in Bandipur and on the Munnar roads." },
+  { id: "offline", t: "Offline maps", d: "We lose signal in Bandipur and on the Munnar roads." },
 ];
 
 export function Checklist() {
@@ -152,9 +152,9 @@ export function Checklist() {
   const left = TASKS.filter((t) => !trip.done[t.id]).length;
   return (
     <section className="tasks" id="before" aria-labelledby="before-h">
-      <h2 id="before-h">Before you leave</h2>
+      <h2 id="before-h">Before we leave</h2>
       <SyncNote />
-      <p aria-live="polite">{left ? `${left} of ${TASKS.length} left to do.` : "All done. Fill the tank."}</p>
+      <p aria-live="polite">{left ? `${left} of ${TASKS.length} left to do.` : "All done. We fill the tank and go."}</p>
       <ul>
         {TASKS.map((t) => (
           <li key={t.id}>

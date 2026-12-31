@@ -31,8 +31,8 @@ export default function Home() {
           <RouteLink />
         </p>
         <p>
-          Distances come from OpenStreetMap routing. Drive times allow for traffic and ghat roads, but not for stops. Opening hours were checked in December 2026 and
-          change often, so confirm before you go.
+          Distances come from OpenStreetMap routing. Our drive times allow for traffic and ghat roads, but not for stops. We checked opening hours in December 2026,
+          and they change often, so we confirm before we go.
         </p>
         <details>
           <summary>Photo and map credits</summary>

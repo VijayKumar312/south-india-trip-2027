@@ -79,7 +79,7 @@ export function PlanSwitch() {
               >
                 <b>{p.label}</b>
                 <span>{p.name}</span>
-                <small>{p.id === trip.groupPlanId && "The group's plan. "}{d.days} days, {p.stops.filter((s) => s.kind === "stop").length} stops, {d.km.toLocaleString("en-IN")} km</small>
+                <small>{p.id === trip.groupPlanId && "Our plan. "}{d.days} days, {p.stops.filter((s) => s.kind === "stop").length} stops, {d.km.toLocaleString("en-IN")} km</small>
               </button>
             );
           })}
