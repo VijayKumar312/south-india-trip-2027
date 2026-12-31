@@ -21,7 +21,7 @@ const STAY: Field[] = [
 const FOOD: Field[] = [
   { k: "people", label: "Travellers", unit: "people", min: 1 },
   { k: "food", label: "Food", unit: "₹ a person a day", min: 0 },
-  { k: "extras", label: "Tickets and parking", unit: "₹ in total", min: 0 },
+  { k: "extras", label: ITEMS.tickets, unit: "₹ in total", min: 0 },
 ];
 
 function NumberField({ label, unit, min, value, onChange, onBlur }: { label: string; unit: string; min: number; value: number; onChange: (n: number) => void; onBlur?: () => void }) {
@@ -80,7 +80,7 @@ export function Costs() {
       name: "Food and visits",
       lines: [
         { item: "food", name: "Food", estimate: plan.days * b.people * b.food },
-        { item: "tickets", name: "Tickets and parking", estimate: b.extras },
+        { item: "tickets", name: ITEMS.tickets, estimate: b.extras },
       ],
     },
     { name: "Other", lines: [{ item: "other", name: "Anything else", estimate: 0 }] },
@@ -113,7 +113,7 @@ export function Costs() {
           {access === "locked" && <Unlock />}
           {access === "ready" && (
             <>
-              <ExpenseForm key={editing?.id ?? "new"} editing={editing} onDone={() => setEditing(null)} />
+              <ExpenseForm key={editing?.id ?? "new"} editing={editing} houseboat={sleepsAfloat} onDone={() => setEditing(null)} />
               <p className="spend-state" role="status">
                 {rejected && "One expense could not be saved. Please add it again. "}
                 {waiting > 0 && `${waiting} ${waiting === 1 ? "change is" : "changes are"} saved on this phone and will upload when there is a signal.`}
@@ -188,7 +188,7 @@ function lastPayer(): Person | "" {
   }
 }
 
-function ExpenseForm({ editing, onDone }: { editing: Expense | null; onDone: () => void }) {
+function ExpenseForm({ editing, houseboat, onDone }: { editing: Expense | null; houseboat: boolean; onDone: () => void }) {
   const [item, setItem] = useState<Item>(editing?.item ?? "diesel");
   const [amount, setAmount] = useState(editing ? String(editing.amount) : "");
   const [date, setDate] = useState(editing?.date ?? today());
@@ -220,7 +220,8 @@ function ExpenseForm({ editing, onDone }: { editing: Expense | null; onDone: () 
         <label>
           <span>For</span>
           <select value={item} onChange={(e) => setItem(e.target.value as Item)}>
-            {Object.entries(ITEMS).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
+            {/* Only offered when the plan sleeps on one, or when an entry already uses it */}
+            {Object.entries(ITEMS).filter(([k]) => k !== "houseboat" || houseboat || item === k).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
           </select>
         </label>
         <label><span>Date</span><input type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></label>

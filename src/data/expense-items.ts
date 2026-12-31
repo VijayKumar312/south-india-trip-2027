@@ -6,7 +6,7 @@ export const ITEMS = {
   rooms: "Rooms",
   houseboat: "Houseboat",
   food: "Food",
-  tickets: "Tickets and parking",
+  tickets: "Tickets, boat rides and parking",
   other: "Anything else",
 } as const;
 export type Item = keyof typeof ITEMS;
