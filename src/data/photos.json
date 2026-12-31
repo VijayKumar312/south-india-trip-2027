@@ -1,0 +1,332 @@
+{
+ "mysuru": [
+  {
+   "src": "/photos/mysuru-1.webp",
+   "w": 1800,
+   "h": 1350,
+   "alt": "Mysore Palace lit up at night",
+   "by": "Pinakpani",
+   "lic": "CC BY-SA 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Mysore_palace_at_night_10.jpg"
+  },
+  {
+   "src": "/photos/mysuru-2.webp",
+   "w": 1800,
+   "h": 1242,
+   "alt": "Arched windows on the palace front",
+   "by": "Sumit Surai",
+   "lic": "CC BY-SA 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Mysore_Palace_Windows.jpg"
+  }
+ ],
+ "bandipur": [
+  {
+   "src": "/photos/bandipur-1.webp",
+   "w": 1800,
+   "h": 1208,
+   "alt": "A herd of elephants on a forest track",
+   "by": "Abhijeet1011",
+   "lic": "CC BY-SA 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Bandipur_National_Park,_Karnataka,_Wild_Elephants.jpg"
+  },
+  {
+   "src": "/photos/bandipur-2.webp",
+   "w": 1800,
+   "h": 1350,
+   "alt": "The road through the forest at Bandipur",
+   "by": "Sudharshan Solairaj",
+   "lic": "CC BY-SA 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Bandipur_Tiger_Reserve.jpg"
+  }
+ ],
+ "ooty": [
+  {
+   "src": "/photos/ooty-1.webp",
+   "w": 1800,
+   "h": 1012,
+   "alt": "The Nilgiri Mountain Railway crossing a stone viaduct",
+   "by": "David Brossard",
+   "lic": "CC BY-SA 2.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Nilgiri_Queen_Crosses_a_River_(15408096996).jpg"
+  },
+  {
+   "src": "/photos/ooty-2.webp",
+   "w": 1800,
+   "h": 1156,
+   "alt": "The steam train climbing through the hills",
+   "by": "foundin_a_attic",
+   "lic": "CC BY 2.0",
+   "licUrl": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Train_(32917905920).jpg"
+  }
+ ],
+ "adiyogi": [
+  {
+   "src": "/photos/adiyogi-1.webp",
+   "w": 1800,
+   "h": 899,
+   "alt": "The Adiyogi statue below the hills at dusk",
+   "by": "Himadri Karmakar",
+   "lic": "CC BY 3.0",
+   "licUrl": "https://creativecommons.org/licenses/by/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Adiyogi_Shiva_Statue_(233423143).jpeg"
+  },
+  {
+   "src": "/photos/adiyogi-2.webp",
+   "w": 1800,
+   "h": 1015,
+   "alt": "Adiyogi in profile against the setting sun",
+   "by": "Lokeswaran Kaliyappan",
+   "lic": "CC BY-SA 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:ADIYOGI_Statue,_Coimbatore.jpg"
+  }
+ ],
+ "kodaikanal": [
+  {
+   "src": "/photos/kodaikanal-1.webp",
+   "w": 1800,
+   "h": 1350,
+   "alt": "Kodaikanal lake seen from above",
+   "by": "Marcus334",
+   "lic": "CC BY-SA 3.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Kodaikanal_Lake_View.JPG"
+  },
+  {
+   "src": "/photos/kodaikanal-2.webp",
+   "w": 1800,
+   "h": 1350,
+   "alt": "Blue ridges below Kodaikanal",
+   "by": "M. A. Kaleem",
+   "lic": "CC BY-SA 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Mist_and_valley_2.jpg"
+  }
+ ],
+ "munnar": [
+  {
+   "src": "/photos/munnar-1.webp",
+   "w": 1800,
+   "h": 1004,
+   "alt": "Tea gardens and a stand of trees near Munnar",
+   "by": "Joydeep Chakraborty",
+   "lic": "CC BY-SA 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Munnar_tea_garden_Nov-2026_2.jpg"
+  },
+  {
+   "src": "/photos/munnar-2.webp",
+   "w": 1800,
+   "h": 1200,
+   "alt": "Mist over rows of tea",
+   "by": "Vivek Kumar kumarvivek0811",
+   "lic": "CC0",
+   "licUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Amidst_the_Tea_Gardens_(Unsplash).jpg"
+  }
+ ],
+ "athirappilly": [
+  {
+   "src": "/photos/athirappilly-1.webp",
+   "w": 1800,
+   "h": 1350,
+   "alt": "Athirappilly Falls from the rocks below",
+   "by": "Vis M",
+   "lic": "CC BY-SA 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Athirappilly_Falls_2025_June.jpg"
+  },
+  {
+   "src": "/photos/athirappilly-2.webp",
+   "w": 1800,
+   "h": 1350,
+   "alt": "A rainbow at the top of the falls",
+   "by": "Vis M",
+   "lic": "CC BY-SA 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Rainbow_at_Athirappilly_Falls_2025_June.jpg"
+  }
+ ],
+ "fort-kochi": [
+  {
+   "src": "/photos/fort-kochi-1.webp",
+   "w": 1800,
+   "h": 1201,
+   "alt": "Chinese fishing nets at sunset",
+   "by": "Bockomet",
+   "lic": "CC BY-SA 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Fishing_nets_in_Fort_Kochi.jpg"
+  },
+  {
+   "src": "/photos/fort-kochi-2.webp",
+   "w": 1800,
+   "h": 1350,
+   "alt": "Fishing nets and a boat on the shore",
+   "by": "McKay Savage from London, UK",
+   "lic": "CC BY 2.0",
+   "licUrl": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:India_-_Kerala_-_075_-_Cochin_-_Chinese_fishing_nets_(2078513144).jpg"
+  }
+ ],
+ "kumbalangi": [
+  {
+   "src": "/photos/kumbalangi-1.webp",
+   "w": 1800,
+   "h": 1350,
+   "alt": "A fishing net at sunset in Kumbalangi",
+   "by": "ranjith k r from kochin, india",
+   "lic": "CC BY 2.0",
+   "licUrl": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Sun_set_and_china_net_-_Flickr_-_k_r_ranjith.jpg"
+  },
+  {
+   "src": "/photos/kumbalangi-2.webp",
+   "w": 1800,
+   "h": 1350,
+   "alt": "Coconut palms reflected in still water",
+   "by": "Arun.pokkalath",
+   "lic": "CC BY-SA 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Kumbalangi-backwater.jpg"
+  }
+ ],
+ "alappuzha": [
+  {
+   "src": "/photos/alappuzha-1.webp",
+   "w": 1800,
+   "h": 1200,
+   "alt": "A houseboat moored on the backwaters",
+   "by": "Ingo Mehling",
+   "lic": "CC BY-SA 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Nedumudy_-_Houseboat.jpg"
+  },
+  {
+   "src": "/photos/alappuzha-2.webp",
+   "w": 1800,
+   "h": 1200,
+   "alt": "View from the front of a houseboat",
+   "by": "Vyacheslav Argenberg",
+   "lic": "CC BY 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Kerala_backwaters,_Vembanad_Lake,_Houseboats,_India.jpg"
+  }
+ ],
+ "jatayu": [
+  {
+   "src": "/photos/jatayu-1.webp",
+   "w": 1800,
+   "h": 1350,
+   "alt": "The Jatayu sculpture with visitors in front",
+   "by": "Noon Plastic",
+   "lic": "CC BY 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Jatayu_Earth%E2%80%99s_Center,_January_2020_03.jpg"
+  },
+  {
+   "src": "/photos/jatayu-2.webp",
+   "w": 1800,
+   "h": 953,
+   "alt": "The spread wing of the Jatayu sculpture",
+   "by": "డా. గన్నవరపు నరసింహమూర్తి",
+   "lic": "CC0",
+   "licUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Jatayu_sculpture.jpg"
+  }
+ ],
+ "varkala": [
+  {
+   "src": "/photos/varkala-1.webp",
+   "w": 1800,
+   "h": 1013,
+   "alt": "Varkala cliff at dusk",
+   "by": "Krissubh",
+   "lic": "CC BY-SA 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Varkala_Cliff_Sunset_by_KS.jpg"
+  },
+  {
+   "src": "/photos/varkala-2.webp",
+   "w": 1800,
+   "h": 1200,
+   "alt": "The cliff path above the beach",
+   "by": "Lukas Vacovsky",
+   "lic": "CC BY-SA 3.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Varkala_beach_-_cliff_view.JPG"
+  }
+ ],
+ "padmanabhaswamy": [
+  {
+   "src": "/photos/padmanabhaswamy-1.webp",
+   "w": 1800,
+   "h": 1200,
+   "alt": "The carved gopuram of the temple",
+   "by": "rusticus80",
+   "lic": "CC BY-SA 2.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Shri_Padmanabhaswamy_Temple_in_Trivendrum.jpg"
+  },
+  {
+   "src": "/photos/padmanabhaswamy-2.webp",
+   "w": 1800,
+   "h": 1013,
+   "alt": "The temple tank at sunset",
+   "by": "Giuliano Devarakonda",
+   "lic": "CC BY-SA 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Anantha_Padmanabha_swamy_Temple_and_it%27s_pond.jpg"
+  }
+ ],
+ "kovalam": [
+  {
+   "src": "/photos/kovalam-1.webp",
+   "w": 1800,
+   "h": 900,
+   "alt": "The curve of Lighthouse Beach",
+   "by": "Georgeumartin",
+   "lic": "CC BY-SA 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Kovalam_beach_trivandrum_kerala.jpg"
+  },
+  {
+   "src": "/photos/kovalam-2.webp",
+   "w": 1800,
+   "h": 1200,
+   "alt": "Kovalam lighthouse at sunset",
+   "by": "mehul.antani",
+   "lic": "CC BY 2.0",
+   "licUrl": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:01KovalamBeach%26Kerala.jpg"
+  }
+ ],
+ "kanyakumari": [
+  {
+   "src": "/photos/kanyakumari-1.webp",
+   "w": 1800,
+   "h": 1350,
+   "alt": "The sun low over the sea and the rock memorial",
+   "by": "Vadapallikk",
+   "lic": "CC BY-SA 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:A_beautiful_sunrise_at_kanyakumari_vivekanda_rock.jpg"
+  },
+  {
+   "src": "/photos/kanyakumari-2.webp",
+   "w": 1800,
+   "h": 832,
+   "alt": "The glass bridge taking shape between the rock memorial and the statue",
+   "by": "Raghavan2010",
+   "lic": "CC0",
+   "licUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Vivekananda_Rock_Memorial_and_Thiruvalluvar_Statue_in_2024.jpg"
+  }
+ ]
+}
