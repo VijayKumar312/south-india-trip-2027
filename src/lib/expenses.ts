@@ -15,6 +15,8 @@ type State = {
 };
 
 const KEY = "south-india-trip-expenses";
+/** Proof that this device was unlocked. It is made from the passcode, but is not the passcode. */
+const ACCESS_KEY = "south-india-trip-access";
 const EMPTY: State = { access: "loading", expenses: [], waiting: 0, rejected: false };
 const POLL_MS = 30_000;
 
@@ -51,6 +53,25 @@ function store(next: Partial<Saved>) {
   }
 }
 
+function send(url: string, init: { method?: string; body?: string } = {}) {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  try {
+    const key = localStorage.getItem(ACCESS_KEY);
+    if (key) headers["x-trip-key"] = key;
+  } catch {
+    // The cookie still opens it
+  }
+  return fetch(url, { ...init, headers });
+}
+function keepKey(key: string | null) {
+  try {
+    if (key) localStorage.setItem(ACCESS_KEY, key);
+    else localStorage.removeItem(ACCESS_KEY);
+  } catch {
+    // The cookie still opens it
+  }
+}
+
 /** Sends waiting changes in order, then fetches everyone's expenses. */
 async function sync() {
   if (busy) {
@@ -64,15 +85,15 @@ async function sync() {
       while (saved.queue.length) {
         const op = saved.queue[0];
         const res = "put" in op
-          ? await fetch("/api/expenses", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(op.put) })
-          : await fetch(`/api/expenses?id=${op.del}`, { method: "DELETE" });
+          ? await send("/api/expenses", { method: "PUT", body: JSON.stringify(op.put) })
+          : await send(`/api/expenses?id=${op.del}`, { method: "DELETE" });
         if (!res.ok && res.status !== 400) return await stopped(res);
         const list = saved.list.filter((e) => e.id !== ("put" in op ? op.put.id : op.del));
         if (res.ok && "put" in op) list.unshift(op.put);
         store({ queue: saved.queue.filter((o) => o !== op), list: res.ok ? list : saved.list });
         publish(res.ok ? {} : { rejected: true });
       }
-      const res = await fetch("/api/expenses");
+      const res = await send("/api/expenses");
       if (!res.ok) return await stopped(res);
       store({ list: (await res.json()).expenses, opened: true });
       publish({ access: "ready" });
@@ -88,6 +109,7 @@ async function sync() {
 async function stopped(res: Response) {
   if (res.status === 401) {
     // Unsent changes stay, and go out once the passcode is entered
+    keepKey(null);
     store({ list: [], opened: false });
     publish({ access: "locked" });
     return;
@@ -111,8 +133,9 @@ export const deleteExpense = (id: string) => push({ del: id });
 
 export async function unlock(passcode: string): Promise<"ok" | "wrong" | "wait" | "failed"> {
   try {
-    const res = await fetch("/api/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ passcode }) });
+    const res = await send("/api/unlock", { method: "POST", body: JSON.stringify({ passcode }) });
     if (res.ok) {
+      keepKey((await res.json()).key);
       await sync();
       return "ok";
     }

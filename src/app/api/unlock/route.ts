@@ -15,6 +15,5 @@ export async function POST(request: Request) {
     await sql`insert into failed_unlocks default values`;
     return Response.json({ error: "wrong" }, { status: 401 });
   }
-  await remember();
-  return Response.json({ ok: true });
+  return Response.json({ key: await remember() });
 }
