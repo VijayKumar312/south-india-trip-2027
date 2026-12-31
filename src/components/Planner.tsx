@@ -1,7 +1,8 @@
 "use client";
 
-import { STOPS } from "@/data/stops";
-import { dateFor, fmtDate, fmtHours, LONG_DAY_H, resetNights, rupees, schedule, setTrip, useTrip, type Budget } from "@/lib/trip";
+import { Fragment } from "react";
+import type { Stop } from "@/data/stops";
+import { dateFor, fmtDate, fmtHours, LONG_DAY_H, NIGHT_LEG, NIGHT_START, resetNights, setNights, setTrip, usePlan } from "@/lib/trip";
 
 function season(d: Date): string {
   const m = d.getMonth();
@@ -12,22 +13,37 @@ function season(d: Date): string {
   return "Cool and mostly dry. This is peak season in Keralam, and Sabarimala pilgrims add traffic until mid-January.";
 }
 
+/** Days after arrival that need their own row: every full day, and a planned morning before leaving. */
+function staying(s: Stop, nights: number) {
+  const out: { offset: number; text: string }[] = [];
+  for (let offset = 1; offset <= nights; offset++) {
+    const p = s.plan?.offset === offset && nights >= s.plan.minNights ? s.plan : null;
+    if (offset < nights) {
+      // Only a plan written for a full day fits here. The others end with a drive.
+      const full = p && p.minNights > offset;
+      out.push({ offset, text: full ? `Full day here, ${p.title}` : "Full day here" });
+    } else if (p && s.kind === "stop") {
+      out.push({ offset, text: p.title[0].toUpperCase() + p.title.slice(1) });
+    }
+  }
+  return out;
+}
+
 export function Planner() {
-  const trip = useTrip();
-  const plan = schedule(trip.nights);
+  const { trip, plan: chosen, days: plan } = usePlan();
   const start = trip.start ? dateFor(trip.start, 1) : null;
   const end = trip.start ? dateFor(trip.start, plan.days) : null;
   const my = plan.rows[1];
   let sunday = false;
   if (start) for (let d = my.arrive; d < my.leave; d++) if (dateFor(trip.start, d)?.getDay() === 0) sunday = true;
 
-  const change = (id: string, d: number) =>
-    setTrip({ nights: { ...trip.nights, [id]: Math.max(0, Math.min(5, (trip.nights[id] ?? 0) + d)) } });
+  const change = (id: string, n: number) => setNights(chosen.id, id, Math.max(0, Math.min(5, n)));
 
   return (
     <section className="days" id="days" aria-labelledby="days-h">
       <div className="days-side">
         <h2 id="days-h">Plan the days</h2>
+        <p><b>{chosen.name}.</b> {chosen.about}{chosen.leftOut && ` ${chosen.leftOut}`}</p>
         <p>Add or drop nights and the whole plan moves with you. It saves in this browser.</p>
         <label className="date">
           <span>Leaving Wanaparthy on</span>
@@ -36,7 +52,7 @@ export function Planner() {
         <dl className="totals" aria-live="polite">
           <div><dt>Days</dt><dd>{plan.days}</dd></div>
           <div><dt>Distance</dt><dd>{plan.km.toLocaleString("en-IN")} km</dd></div>
-          <div><dt>Longest drive in a day</dt><dd>{fmtHours(plan.longest)}</dd></div>
+          <div><dt>Longest single drive</dt><dd>{fmtHours(plan.longest)}</dd></div>
           {end && <div><dt>Back home</dt><dd>{fmtDate(end)}</dd></div>}
         </dl>
         {start && (
@@ -51,19 +67,24 @@ export function Planner() {
             )}
           </div>
         )}
-        <button type="button" className="textbtn" onClick={resetNights}>Reset to the suggested nights</button>
+        <button type="button" className="textbtn" onClick={() => resetNights(chosen.id)}>Reset to the suggested nights</button>
       </div>
       <ol className="board">
-        {STOPS.map((s, i) => {
+        {chosen.stops.map((s, i) => {
           const r = plan.rows[i], d = trip.start ? dateFor(trip.start, r.arrive) : null, n = r.leave - r.arrive;
-          const same = i > 0 && plan.rows[i - 1].arrive === r.arrive;
+          // The day is named once, on its first row
+          const before = i > 0 ? plan.rows[i - 1] : null;
+          const same = before !== null && (before.arrive === r.arrive || staying(chosen.stops[i - 1], before.leave - before.arrive).some((x) => before.arrive + x.offset === r.arrive));
           return (
-            <li key={s.id} data-stay={n > 0 || undefined}>
+            <Fragment key={s.id}>
+            <li data-stay={n > 0 || undefined}>
               <div className="b-day">{!same && <><b>Day {r.arrive}</b>{d && <span>{fmtDate(d)}</span>}</>}</div>
               <div className="b-stop">
                 <b>{s.name}</b> <i lang={s.lang}>{s.native}</i>
                 {i > 0 && <span>{r.km} km, about {fmtHours(r.hours)}</span>}
-                {r.dayHours !== null && r.dayHours >= LONG_DAY_H && (
+                {i === 0 && <span>Leave at {NIGHT_START} and drive through the night</span>}
+                {i === NIGHT_LEG && <span className="warn">Overnight drive. Take two drivers and swap often.</span>}
+                {r.dayHours !== null && i !== NIGHT_LEG && r.dayHours >= LONG_DAY_H && (
                   <span className="warn">Long day: {fmtHours(r.dayHours)} of driving. Share the wheel or add a halt.</span>
                 )}
               </div>
@@ -71,12 +92,22 @@ export function Planner() {
                 <div className="b-n home">{i ? "Home" : "Start"}</div>
               ) : (
                 <div className="b-n">
-                  <button type="button" onClick={() => change(s.id, -1)} disabled={n === 0} aria-label={`One night fewer in ${s.name}`}>−</button>
+                  <button type="button" onClick={() => change(s.id, n - 1)} disabled={n === 0} aria-label={`One night fewer in ${s.name}`}>−</button>
                   <output aria-label={`Nights in ${s.name}`}>{n}<small> {n === 1 ? "night" : "nights"}</small></output>
-                  <button type="button" onClick={() => change(s.id, 1)} disabled={n === 5} aria-label={`One more night in ${s.name}`}>+</button>
+                  <button type="button" onClick={() => change(s.id, n + 1)} disabled={n === 5} aria-label={`One more night in ${s.name}`}>+</button>
                 </div>
               )}
             </li>
+            {staying(s, n).map(({ offset, text }) => {
+              const day = r.arrive + offset, date = trip.start ? dateFor(trip.start, day) : null;
+              return (
+                <li key={offset}>
+                  <div className="b-day"><b>Day {day}</b>{date && <span>{fmtDate(date)}</span>}</div>
+                  <div className="b-stop"><b>{s.name}</b><span>{text}</span></div>
+                </li>
+              );
+            })}
+            </Fragment>
           );
         })}
       </ol>
@@ -84,70 +115,20 @@ export function Planner() {
   );
 }
 
-const FIELDS: { k: keyof Budget; label: string; unit: string; min: number }[] = [
-  { k: "people", label: "Travellers", unit: "people", min: 1 },
-  { k: "rooms", label: "Rooms per night", unit: "rooms", min: 1 },
-  { k: "room", label: "Room price", unit: "₹ a night", min: 0 },
-  { k: "houseboat", label: "Houseboat, whole boat", unit: "₹ a night", min: 0 },
-  { k: "food", label: "Food", unit: "₹ a person a day", min: 0 },
-  { k: "kmpl", label: "Car mileage", unit: "km a litre", min: 1 },
-  { k: "fuel", label: "Fuel price", unit: "₹ a litre", min: 0 },
-  { k: "extras", label: "Tolls, tickets, parking", unit: "₹ in total", min: 0 },
-];
-
-export function Costs() {
-  const trip = useTrip();
-  const b = trip.budget, plan = schedule(trip.nights);
-  const boat = trip.nights.alappuzha ?? 0;
-  const parts = [
-    { name: "Fuel", v: ((plan.km * 1.15) / Math.max(1, b.kmpl)) * b.fuel },
-    { name: "Rooms", v: (plan.nights - boat) * b.rooms * b.room },
-    { name: "Houseboat", v: boat * b.houseboat },
-    { name: "Food", v: plan.days * b.people * b.food },
-    { name: "Tolls and tickets", v: b.extras },
-  ];
-  const total = parts.reduce((a, p) => a + p.v, 0);
-  return (
-    <section className="costs" id="costs" aria-labelledby="costs-h">
-      <div>
-        <h2 id="costs-h">What it might cost</h2>
-        <p>These starting figures are guesses, not quotes. Put in your own and the total follows. Fuel includes 15% extra for local driving.</p>
-        <div className="fields">
-          {FIELDS.map((f) => (
-            <label key={f.k}>
-              <span>{f.label}</span>
-              <input
-                type="number" inputMode="numeric" min={f.min} value={b[f.k] || ""}
-                onChange={(e) => setTrip({ budget: { ...b, [f.k]: Math.max(0, Number(e.target.value) || 0) } })}
-              />
-              <small>{f.unit}</small>
-            </label>
-          ))}
-        </div>
-      </div>
-      <div className="bill" aria-live="polite">
-        <p className="bill-total">{rupees(total)}</p>
-        <p>{rupees(total / Math.max(1, b.people))} each for {plan.days} days</p>
-        <ul>
-          {parts.map((p) => (
-            <li key={p.name}>
-              <span>{p.name}</span><b>{rupees(p.v)}</b>
-              <i style={{ width: `${total ? (p.v / total) * 100 : 0}%` }} />
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-const TASKS: { id: string; t: string; d: string; href?: string; link?: string }[] = [
+const ALL_TASKS: { id: string; t: string; d: string; href?: string; link?: string; plan?: string }[] = [
+  { id: "driver", t: "Two drivers for the first night", d: "Swap every two hours, and stop if you feel sleepy." },
+  { id: "mysuru-room", t: "Day room in Mysuru", d: "Ask for check-in at 07:00 so everyone can wash and rest." },
   { id: "epass-n", t: "Nilgiris e-pass", d: "Needed for Ooty with a car registered elsewhere. Free.", href: "https://epass.tnega.org", link: "Apply" },
   { id: "epass-k", t: "Kodaikanal e-pass", d: "A second application, for different dates.", href: "https://epass.tnega.org", link: "Apply" },
   { id: "train", t: "Nilgiri Mountain Railway seats", d: "The toy train sells out quickly. Book as soon as your dates open.", href: "https://www.irctc.co.in", link: "IRCTC" },
-  { id: "safari", t: "Bandipur safari status", d: "Ask whether safaris are running and how tickets are sold.", href: "https://bandipurtr.in", link: "Check" },
-  { id: "boat", t: "Alappuzha houseboat", d: "Agree on route, meals and parking in writing." },
-  { id: "stay", t: "Kumbalangi homestay", d: "Ask the family to arrange the canoe trip too." },
+  { id: "safari", t: "Bandipur road hours", d: "Confirm the forest road still shuts at 21:00.", href: "https://bandipurtr.in", link: "Check" },
+  { id: "boat", t: "Alappuzha houseboat", d: "Agree on route, meals and parking in writing.", plan: "trail" },
+  { id: "shikara", t: "Alappuzha homestay and shikara", d: "Book the boat for 16:45, and ask about leaving at 05:00.", plan: "soul" },
+  { id: "shikara-noon", t: "Alappuzha shikara", d: "Book an hour and a half from 11:30.", plan: "sunset" },
+  { id: "tvm", t: "Trivandrum hotel near the temple", d: "Walking distance helps, since you queue at 05:45.", plan: "sunset" },
+  { id: "ferry", t: "Vivekananda Rock ferry", d: "Check for online tickets, so you can skip the afternoon queue.", href: "https://kanniyakumari.nic.in", link: "Check", plan: "sunset" },
+  { id: "madurai", t: "Madurai hotel by the highway", d: "Tell them you will arrive at about 23:00.", plan: "sunset" },
+  { id: "stay", t: "Kumbalangi homestay", d: "Ask the family to arrange the canoe trip too.", plan: "trail" },
   { id: "dress", t: "Temple clothes", d: "Mundu for men, saree or long skirt for women." },
   { id: "car", t: "Car service", d: "Brakes, coolant, tyres and spare. The ghats are hard on all of them." },
   { id: "tag", t: "FASTag balance", d: "There are tolls on NH44 both ways." },
@@ -157,7 +138,8 @@ const TASKS: { id: string; t: string; d: string; href?: string; link?: string }[
 ];
 
 export function Checklist() {
-  const trip = useTrip();
+  const { trip, plan } = usePlan();
+  const TASKS = ALL_TASKS.filter((t) => !t.plan || t.plan === plan.id);
   const left = TASKS.filter((t) => !trip.done[t.id]).length;
   return (
     <section className="tasks" id="before" aria-labelledby="before-h">
@@ -176,4 +158,9 @@ export function Checklist() {
       </ul>
     </section>
   );
+}
+
+export function RouteLink() {
+  const { plan } = usePlan();
+  return <a href={plan.mapsUrl} target="_blank" rel="noreferrer">Open {plan.label} in Google Maps</a>;
 }

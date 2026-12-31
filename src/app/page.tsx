@@ -1,17 +1,19 @@
 import { Journey } from "@/components/Journey";
-import { Checklist, Costs, Planner } from "@/components/Planner";
+import { Costs } from "@/components/Costs";
+import { Checklist, Planner, RouteLink } from "@/components/Planner";
+import { PlanSwitch } from "@/components/PlanSwitch";
 import photos from "@/data/photos.json";
-import { MAPS_URL, STOPS } from "@/data/stops";
+import { STOPS } from "@/data/stops";
 
 export default function Home() {
   return (
     <>
       <nav className="top" aria-label="Main">
-        <a href="#route" className="top-name">South India 2027</a>
-        <div>
+        <PlanSwitch />
+        <div className="top-links">
           <a href="#days">Days</a>
           <a href="#costs">Costs</a>
-          <a href="#before">Before you leave</a>
+          <a href="#before">Checklist</a>
         </div>
       </nav>
       <main>
@@ -24,10 +26,10 @@ export default function Home() {
       </main>
       <footer>
         <p>
-          <a href={MAPS_URL} target="_blank" rel="noreferrer">Open the full route in Google Maps</a>
+          <RouteLink />
         </p>
         <p>
-          Distances come from OpenStreetMap routing. Drive times add 20% for traffic and ghats. Opening hours were checked in December 2026 and
+          Distances come from OpenStreetMap routing. Drive times allow for traffic and ghat roads, but not for stops. Opening hours were checked in December 2026 and
           change often, so confirm before you go.
         </p>
         <details>
@@ -41,6 +43,10 @@ export default function Home() {
               )),
             )}
             <li>Photos are from Wikimedia Commons, resized.</li>
+            <li>
+              Satellite imagery: <a href="https://cloudless.eox.at">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus
+              Sentinel data 2016), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, colours adjusted.
+            </li>
             <li>Roads © OpenStreetMap contributors, routed with OSRM. Elevation: AWS Terrain Tiles (SRTM, GMTED2010, ETOPO1).</li>
           </ul>
         </details>

@@ -2,19 +2,27 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import route from "@/data/route.json";
 import photos from "@/data/photos.json";
-import { STOPS, type Stop } from "@/data/stops";
-import { fmtDate, dateFor, fmtHours, schedule, TIME_MARGIN, useTrip } from "@/lib/trip";
+import type { Plan } from "@/data/plans";
+import type { Stop } from "@/data/stops";
+import { fmtDate, dateFor, fmtHours, TIME_MARGIN, usePlan } from "@/lib/trip";
 import { readout, type SceneHandle } from "@/lib/scene";
 import { Strip, type StripHandle } from "./Strip";
 
 type Photo = { src: string; w: number; h: number; alt: string; by: string; lic: string; page: string };
 const PHOTOS = photos as Record<string, Photo[]>;
-const LAST = STOPS.length - 1;
-const TOTAL = route.reduce((a, l) => a + l.km, 0);
+const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen"];
 
 export function Journey() {
+  const { plan } = usePlan();
+  return <Drive key={plan.id} plan={plan} />;
+}
+
+function Drive({ plan }: { plan: Plan }) {
+  const { trip, days } = usePlan();
+  const start = dateFor(trip.start, 1);
+  const STOPS = plan.stops, LAST = STOPS.length - 1;
+  const visits = STOPS.filter((s) => s.kind === "stop").length;
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pins = useRef<(HTMLButtonElement | null)[]>([]);
@@ -34,9 +42,10 @@ export function Journey() {
     let lastNext = -1;
 
     const measure = () => {
+      // Stay parked at a stop for as long as its panel is being read, even a tall one
       marks = cards.map((c) => {
         const r = c.getBoundingClientRect();
-        return { c: r.top + scrollY + r.height / 2, dwell: Math.min(r.height * 0.42, innerHeight * 0.4) };
+        return { c: r.top + scrollY + r.height / 2, dwell: Math.max(Math.min(r.height * 0.42, innerHeight * 0.4), (r.height - innerHeight) / 2 + 100) };
       });
     };
     const target = () => {
@@ -52,7 +61,7 @@ export function Journey() {
       strip.current?.set(f.km, f.alt);
       const s = stone.current;
       if (!s) return;
-      const nx = STOPS[f.next];
+      const nx = plan.stops[f.next];
       if (lastNext !== f.next) {
         lastNext = f.next;
         s.querySelector("[data-native]")!.textContent = nx.native;
@@ -65,7 +74,7 @@ export function Journey() {
     const onScroll = () => {
       const t = target();
       if (handle) handle.setTarget(t);
-      else frame(readout(t));
+      else frame(readout(plan, t));
     };
     const onResize = () => {
       measure();
@@ -91,7 +100,7 @@ export function Journey() {
 
     import("@/lib/scene")
       .then((m) =>
-        m.createScene(cv, pins.current.filter((p) => p !== null), { reduced, onFrame: frame, onReady: () => setReady(true) }, ac.signal),
+        m.createScene(cv, plan, pins.current.filter((p) => p !== null), { reduced, onFrame: frame, onReady: () => setReady(true) }, ac.signal),
       )
       .then((h) => {
         if (ac.signal.aborted) return h.dispose();
@@ -115,12 +124,12 @@ export function Journey() {
       removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", sync);
     };
-  }, []);
+  }, [plan]);
 
   const goTo = (i: number) => {
     const el = root.current?.querySelector(`[data-key="${i}"]`);
     if (!el) return;
-    const r = el.getBoundingClientRect(), bar = 76;
+    const r = el.getBoundingClientRect(), bar = 92;
     // Centre the panel, or show its top when it is taller than the screen
     const gap = Math.max((innerHeight - r.height) / 2, i > 0 && i < LAST ? bar : 0);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -148,16 +157,16 @@ export function Journey() {
             <em><span data-alt>402</span> m up</em>
           </div>
         </div>
-        <Strip ref={strip} onPick={goTo} />
+        <Strip ref={strip} plan={plan} onPick={goTo} />
       </div>
 
       <div className="track">
         <header className="hero" data-key={0}>
           <div className="hero-text">
-            <h1>Drive south until the land runs out</h1>
+            <h1>{plan.name}</h1>
             <p>
-              From Wanaparthy over the Nilgiris, down to the Keralam coast and on to Kanyakumari. Fifteen stops and{" "}
-              {TOTAL.toLocaleString("en-IN")} km, including the road home.
+              {plan.intro} {COUNT[visits] ?? visits} stops, {days.days} days and {days.km.toLocaleString("en-IN")} km, including the road home.
+              {start && ` You leave on the night of ${fmtDate(start)}.`}
             </p>
             <div className="hero-cta">
               <button type="button" className="btn" onClick={() => goTo(1)}>Start the drive</button>
@@ -171,7 +180,7 @@ export function Journey() {
         <section className="finale" data-key={LAST}>
           <div>
             <h2>Home again, by a different road</h2>
-            <p>The last stretch runs up NH44 past Anantapur and Kurnool to Wanaparthy.</p>
+            <p>The last stretch runs up NH44 past Bengaluru, Anantapur and Kurnool to Wanaparthy.</p>
             <a className="btn" href="#days">Plan the days</a>
           </div>
         </section>
@@ -182,9 +191,8 @@ export function Journey() {
 }
 
 function StopCard({ stop, i, onPhoto }: { stop: Stop; i: number; onPhoto: (i: number) => void }) {
-  const trip = useTrip();
-  const plan = schedule(trip.nights);
-  const row = plan.rows[i], leg = route[i - 1], prev = STOPS[i - 1];
+  const { trip, plan, days } = usePlan();
+  const row = days.rows[i], leg = plan.legs[i - 1], prev = plan.stops[i - 1];
   const pics = PHOTOS[stop.id] ?? [];
   const date = trip.start ? dateFor(trip.start, row.arrive) : null;
   const n = row.leave - row.arrive;
@@ -197,7 +205,7 @@ function StopCard({ stop, i, onPhoto }: { stop: Stop; i: number; onPhoto: (i: nu
         <dl>
           <div><dt>Day {row.arrive}</dt><dd>{date ? fmtDate(date) : stop.state}</dd></div>
           <div><dt>{leg.km} km</dt><dd>about {fmtHours(leg.h * TIME_MARGIN)}</dd></div>
-          <div><dt>{n ? `${n} night${n > 1 ? "s" : ""}` : "On the way"}</dt><dd>{n ? "stay here" : "no overnight"}</dd></div>
+          <div><dt>{n ? `${n} night${n > 1 ? "s" : ""}` : stop.plan ? "Day visit" : "On the way"}</dt><dd>{n ? "stay here" : "no overnight"}</dd></div>
         </dl>
       </div>
       {pics.length > 0 && (
@@ -213,6 +221,29 @@ function StopCard({ stop, i, onPhoto }: { stop: Stop; i: number; onPhoto: (i: nu
         {prev.state !== stop.state && <p className="border">You cross into {stop.state}</p>}
         <h3>{stop.line}</h3>
         <p>{stop.body}</p>
+        {stop.plan && (
+          <div className="dayplan">
+            <h4>{n >= stop.plan.minNights ? `Day ${row.arrive + stop.plan.offset}` : "One full day"}, {stop.plan.title}</h4>
+            {n < stop.plan.minNights && <p className="short">Stay at least two nights in {stop.name} to fit this in.</p>}
+            <ol>
+              {stop.plan.items.map((p) => (
+                <li key={p.time}>
+                  <time>{p.time}</time>
+                  <div>
+                    {p.q ? (
+                      <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.q)}`} target="_blank" rel="noreferrer">{p.name}</a>
+                    ) : (
+                      <b>{p.name}</b>
+                    )}
+                    {p.optional && <em>Optional</em>}
+                    <span>{p.note}</span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+        {stop.plan && <h4>{stop.plan.more}</h4>}
         <ul>{stop.todo.map((t) => <li key={t}>{t}</li>)}</ul>
         <p className="know"><strong>Good to know.</strong> {stop.know}</p>
         <p className="links">

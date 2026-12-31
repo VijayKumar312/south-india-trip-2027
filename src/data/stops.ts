@@ -14,7 +14,17 @@ export type Stop = {
   body: string;
   todo: string[];
   know: string;
+  /** A timed day. `offset` is days after arrival. Items with `q` link to a Maps search. */
+  plan?: {
+    title: string;
+    offset: number;
+    minNights: number;
+    more: string;
+    items: { time: string; name: string; note: string; q?: string; optional?: boolean }[];
+  };
   link?: { href: string; label: string };
+  /** Nights here are on a houseboat, which is priced separately. */
+  houseboat?: boolean;
   /** Label priority in the full-route view. */
   rank: number;
   view: { mood: "day" | "dry" | "mist" | "gold" | "dusk"; dist: number; pitch: number; az: number };
@@ -29,11 +39,23 @@ export const STOPS: Stop[] = [
   },
   {
     id: "mysuru", name: "Mysuru", native: "ಮೈಸೂರು", lang: "kn", state: "Karnataka", lat: 12.2958, lng: 76.6394,
-    nights: 2, kind: "stop", rank: 9,
-    line: "A palace that switches on after dark",
-    body: "The first day is mostly highway, down NH44 and around Bengaluru. Leave by five and you can be eating dosa in Mysuru by evening. Keep the next day for the palace and the old market.",
-    todo: ["Walk through Mysore Palace in the morning", "Drive up Chamundi Hill for the view over the city", "Buy jasmine and sandalwood at Devaraja Market"],
-    know: "The palace is usually open 10:00 to 17:30. The outside is lit from about 19:00 to 20:00 on Sundays and public holidays.",
+    nights: 0, kind: "stop", rank: 9,
+    line: "Through the night to the city of palaces",
+    body: "Leave Wanaparthy at about 21:00 and drive through the night, down NH44 and around Bengaluru. You reach Mysuru around 06:45, spend the day here and leave for Ooty in the afternoon.",
+    plan: {
+      title: "arrive at dawn, leave by 16:00", offset: 0, minNights: 0, more: "If you stay longer",
+      items: [
+        { time: "06:45", name: "Reach Mysuru", note: "Take a room for a few hours to wash, rest and have breakfast" },
+        { time: "08:00", name: "Chamundeshwari Temple", note: "On Chamundi Hill, with a view over the city", q: "Chamundeshwari Temple, Mysuru", optional: true },
+        { time: "10:00", name: "Mysore Palace", note: "Be there at opening and allow two hours", q: "Mysore Palace, Mysuru" },
+        { time: "12:30", name: "Lunch", note: "The night's drivers should nap after this" },
+        { time: "14:00", name: "Brindavan Gardens", note: "About 45 minutes each way, so skip it if you are tired. The fountain show is after dark, too late for this plan", q: "Brindavan Gardens, Mysuru", optional: true },
+        { time: "16:00", name: "Leave for Ooty", note: "Don't leave after 18:00. The Bandipur forest road shuts at 21:00" },
+        { time: "19:30", name: "Reach Ooty", note: "The last stretch is a dark ghat road, so take it slowly" },
+      ],
+    },
+    todo: ["Buy jasmine and sandalwood at Devaraja Market", "See the palace lit up, from about 19:00 on Sundays and public holidays"],
+    know: "The palace is usually open 10:00 to 17:30. The temple usually closes from 14:00 to 15:30.",
     view: { mood: "gold", dist: 20, pitch: 40, az: 14 },
   },
   {
@@ -41,18 +63,33 @@ export const STOPS: Stop[] = [
     nights: 0, kind: "stop", rank: 3,
     line: "The highway runs through tiger country",
     body: "NH181 goes straight through the reserve, so the drive is the visit. Go slowly with the windows up. Chital and langur are common beside the road, and elephants cross when they feel like it.",
-    todo: ["Cross in the early morning, when animals are near the road", "Stay in the car and don't stop inside the forest", "Take a forest department safari if it is running"],
-    know: "The forest road is shut from 21:00 to 06:00. Safari rules changed several times in 2026, so check with the park before you plan around one.",
+    todo: ["Reach the forest by about 17:30, while there is still light", "Stay in the car and don't stop inside the forest", "Save the safari for another trip, since there is no time for it this evening"],
+    know: "The forest road is shut from 21:00 to 06:00, with no practical way around it to Ooty.",
     link: { href: "https://bandipurtr.in", label: "Bandipur Tiger Reserve" },
     view: { mood: "gold", dist: 13, pitch: 34, az: 28 },
   },
   {
     id: "ooty", name: "Ooty", native: "உதகமண்டலம்", lang: "ta", state: "Tamil Nadu", lat: 11.4102, lng: 76.695,
     nights: 2, kind: "stop", rank: 8,
-    line: "Climb 1,200 metres before lunch",
-    body: "The road leaves the forest and winds up through Gudalur into eucalyptus and tea. Pack a jacket where you can reach it. The next day belongs to the blue mountain train.",
-    todo: ["Ride the Nilgiri Mountain Railway to Coonoor", "See the plains from Doddabetta, the highest point in the Nilgiris", "Spend an hour in the Botanical Garden"],
-    know: "Vehicles registered outside the Nilgiris have needed a free e-pass. Apply before you travel and keep it on your phone.",
+    line: "Climb 1,200 metres by nightfall",
+    body: "The road leaves the forest and winds up through Gudalur into eucalyptus and tea. Pack a jacket where you can reach it. Check in, rest and sleep early, because the next day starts at six.",
+    plan: {
+      title: "early morning to night", offset: 1, minNights: 2, more: "If you stay longer",
+      items: [
+      { time: "06:00", name: "Tea estates, Lovedale Road", note: "First light and mist over the bushes, before the traffic", q: "Tea Estate, Lovedale Road, Ooty" },
+      { time: "07:30", name: "Doddabetta Peak", note: "The highest point in the Nilgiris, clearest in the morning", q: "Doddabetta Peak, Ooty" },
+      { time: "09:00", name: "Government tea factory and chocolate factory", note: "Be there at opening, then taste and shop", q: "Tea Factory and Chocolate Factory, Ooty" },
+      { time: "11:00", name: "Pine Forest", note: "Walk between tall, straight rows of trees", q: "Pine Forest, Ooty" },
+      { time: "12:00", name: "Wenlock Downs", note: "Open rolling grassland, good for photos", q: "Wenlock Downs, Ooty" },
+      { time: "13:00", name: "Lunch", note: "Eat on the Pykara road, or carry a packed lunch" },
+      { time: "14:00", name: "Pykara Waterfalls", note: "A short walk down to the cascades", q: "Pykara Waterfalls, Ooty" },
+      { time: "15:30", name: "Pykara Lake", note: "Take the boat ride. Counters close around 17:00", q: "Pykara Lake Boat House, Ooty" },
+      { time: "17:30", name: "Drive back to Ooty", note: "About 20 km, so aim to be back before dark" },
+      { time: "19:00", name: "Dinner and Commercial Road", note: "Warm food, homemade chocolate, then an early night", q: "Commercial Road, Ooty" },
+      ],
+    },
+    todo: ["Ride the Nilgiri Mountain Railway to Coonoor", "Spend an hour in the Botanical Garden"],
+    know: "Come up through Gudalur, not the steep Masinagudi road. Vehicles registered outside the Nilgiris have needed a free e-pass. Apply before you travel and keep it on your phone.",
     link: { href: "https://epass.tnega.org", label: "Apply for the e-pass" },
     view: { mood: "mist", dist: 11, pitch: 30, az: -22 },
   },
@@ -113,6 +150,7 @@ export const STOPS: Stop[] = [
     view: { mood: "day", dist: 9, pitch: 36, az: -30 },
   },
   {
+    houseboat: true,
     id: "alappuzha", name: "Alappuzha", native: "ആലപ്പുഴ", lang: "ml", state: "Keralam", lat: 9.4981, lng: 76.3388,
     nights: 1, kind: "stop", rank: 5,
     line: "Leave the car and sleep on the water",
@@ -146,7 +184,7 @@ export const STOPS: Stop[] = [
     line: "Vishnu asleep, seen through three doors",
     body: "The reclining deity is so long that you see him in three parts, one doorway at a time. Leave Varkala early and go straight here, before the midday closing.",
     todo: ["Reach the east gate by about 09:00", "See the seven-storey gopuram reflected in the tank", "Visit the Kuthira Malika palace next door"],
-    know: "Closed from noon to about 17:00. Men wear a mundu with no shirt, women a saree or long skirt. Hindus only, and no phones inside.",
+    know: "Closed from noon to about 17:00. Morning darshan runs in short slots, commonly 06:30 to 07:00, 08:30 to 10:00 and 10:30 to 11:10. Confirm them the day before. Men wear a mundu with no shirt, women a saree or long skirt. Hindus only, and no phones inside.",
     view: { mood: "gold", dist: 9, pitch: 32, az: -24 },
   },
   {
