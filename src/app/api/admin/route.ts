@@ -33,7 +33,9 @@ export async function POST(request: Request) {
   if (no) return no;
   const a = (await request.json().catch(() => null)) as AdminAction | null;
   if (!a) return no400("invalid");
-  if ("id" in a && !(Number.isInteger(a.id) || (a.do === "owner" && a.id === null))) return no400("invalid");
+  const note = a.do === "edit-note" || a.do === "delete-note";
+  // A note on the trip page has a long id from a phone, a private one has a number
+  if (note ? !isId(a.id) && !/^\d{1,9}$/.test(String(a.id)) : "id" in a && !(Number.isInteger(a.id) || (a.do === "owner" && a.id === null))) return no400("invalid");
   const sql = await db();
   try {
     if (a.do === "add" || a.do === "rename") {
@@ -75,10 +77,19 @@ export async function POST(request: Request) {
     } else if (a.do === "add-note" || a.do === "edit-note") {
       const body = textOf(a.body, NOTE_MAX);
       if (!body) return no400("text");
-      if (a.who !== null && !Number.isInteger(a.who)) return no400("invalid");
-      const who = sql`(select id from people where id = ${a.who}::int)`;
-      if (a.do === "add-note") await sql`insert into notes (body, who) values (${body}, ${who})`;
-      else await sql`update notes set body = ${body}, who = ${who}, updated_at = now() where id = ${a.id}`;
+      if ((a.who !== null && !Number.isInteger(a.who)) || typeof a.private !== "boolean") return no400("invalid");
+      const who = sql`(select id from people where id = ${a.who}::int)`, from = sender(request);
+      if (a.do === "add-note") {
+        if (a.private) await sql`insert into notes (body, who) values (${body}, ${who})`;
+        else await sql`insert into trip_notes (id, body, who, device_id, device) values (${newId()}, ${body}, ${who}, ${from.id}, ${from.name})`;
+      } else if (isId(a.id)) {
+        // Made private: it leaves the table the trip page reads
+        if (a.private) await sql`with gone as (update trip_notes set deleted_at = now() where id = ${a.id} and deleted_at is null returning id)
+          insert into notes (body, who) select ${body}, ${who} from gone`;
+        else await sql`update trip_notes set body = ${body}, who = ${who}, device_id = ${from.id}, device = ${from.name}, updated_at = now() where id = ${a.id} and deleted_at is null`;
+      } else if (a.private) await sql`update notes set body = ${body}, who = ${who}, updated_at = now() where id = ${a.id}::int and deleted_at is null`;
+      else await sql`with gone as (update notes set deleted_at = now() where id = ${a.id}::int and deleted_at is null returning id)
+        insert into trip_notes (id, body, who, device_id, device) select ${newId()}::uuid, ${body}, ${who}, ${from.id}, ${from.name} from gone`;
     } else if (a.do === "add-todo" || a.do === "edit-todo") {
       const text = textOf(a.text, TODO_MAX);
       if (!text) return no400("text");
@@ -89,7 +100,8 @@ export async function POST(request: Request) {
     } else if (a.do === "tick-todo") {
       await sql`update todos set done_at = case when ${a.done === true} then coalesce(done_at, now()) end where id = ${a.id}`;
     } else if (a.do === "delete-note") {
-      await sql`update notes set deleted_at = now() where id = ${a.id}`;
+      if (isId(a.id)) await sql`update trip_notes set deleted_at = now() where id = ${a.id} and deleted_at is null`;
+      else await sql`update notes set deleted_at = now() where id = ${a.id}::int and deleted_at is null`;
     } else if (a.do === "delete-todo") {
       await sql`update todos set deleted_at = now() where id = ${a.id}`;
     } else if (a.do === "restore") {

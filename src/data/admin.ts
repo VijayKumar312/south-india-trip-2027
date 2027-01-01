@@ -16,8 +16,8 @@ export type LogEntry = {
   canRestore: boolean;
 };
 export const TODO_MAX = 200;
-/** `at` is when it was last changed. */
-export type AdminNote = { id: number; body: string; by: string; at: string };
+/** `at` is when it was last changed. Private ones are only for admins, and the rest are also on the trip page. Changing that gives the note a new id. */
+export type AdminNote = { id: string; body: string; by: string; at: string; on: string; private: boolean };
 /** `who` is a person's id, or null for anyone. */
 export type AdminTodo = { id: number; text: string; who: number | null; done: boolean };
 export type AdminChoice = Choice & { entries: number };
@@ -31,10 +31,11 @@ export type AdminAction =
   | { do: "rename-choice"; choice: string; name: string }
   | { do: "remove-choice" | "bring-back-choice"; choice: string }
   | { do: "owner"; device: string; id: number | null }
-  | { do: "add-note"; body: string; who: number | null }
-  | { do: "edit-note"; id: number; body: string; who: number | null }
+  | { do: "add-note"; body: string; who: number | null; private: boolean }
+  | { do: "edit-note"; id: string; body: string; who: number | null; private: boolean }
+  | { do: "delete-note"; id: string }
   | { do: "add-todo"; text: string; who: number | null }
   | { do: "edit-todo"; id: number; text: string; who: number | null }
   | { do: "tick-todo"; id: number; done: boolean }
-  | { do: "delete-note" | "delete-todo"; id: number }
+  | { do: "delete-todo"; id: number }
   | { do: "restore"; expense: string };

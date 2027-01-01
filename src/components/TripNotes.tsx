@@ -20,7 +20,7 @@ export function TripNotes() {
           <NoteList
             draftKey="south-india-trip-note" people={people} q={q} onSearch={search} onPage={setWanted}
             found={{ ...shown, rows: shown.rows.map((n) => ({ id: n.id, body: n.body, by: n.by ?? "", about: `${noteTime(n.at)}${n.on ? `, on ${n.on}` : ""}` })) }}
-            onAdd={saveNote} onEdit={(id, body, by) => saveNote(body, by, id)} onDelete={deleteNote}
+            onAdd={(body, by) => saveNote(body, by)} onEdit={(id, body, by) => saveNote(body, by, id)} onDelete={deleteNote}
           />
         </>
       ) : <NotReady />}

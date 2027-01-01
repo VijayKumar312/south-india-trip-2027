@@ -13,12 +13,13 @@ export function Notes({ data, busy, act }: Props) {
   return (
     <section aria-labelledby="no">
       <h2 id="no">Notes</h2>
-      <p>Only admins see these. Notes for all of us are on the trip page.</p>
+      <p>Only admins see private notes. The others are also on the trip page, where all of us can read and change them.</p>
       {failed && <p className="admin-problem" role="alert">Our notes could not be opened. Check the signal and try again.</p>}
       <NoteList
         draftKey="south-india-trip-note-draft" busy={busy} people={data.people} q={q} searching={searching} onSearch={search} onPage={setWanted}
-        found={found && { ...found, rows: found.rows.map((n) => ({ id: String(n.id), body: n.body, by: n.by, about: noteTime(n.at) })) }}
-        onAdd={(body, by) => act({ do: "add-note", body, who: idOf(by) })} onEdit={(id, body, by) => act({ do: "edit-note", id: Number(id), body, who: idOf(by) })} onDelete={(id) => void act({ do: "delete-note", id: Number(id) })}
+        found={found && { ...found, rows: found.rows.map((n) => ({ id: n.id, body: n.body, by: n.by, private: n.private, about: `${noteTime(n.at)}${n.on ? `, on ${n.on}` : ""}` })) }}
+        canBePrivate onAdd={(body, by, hidden) => act({ do: "add-note", body, who: idOf(by), private: hidden })}
+        onEdit={(id, body, by, hidden) => act({ do: "edit-note", id, body, who: idOf(by), private: hidden })} onDelete={(id) => void act({ do: "delete-note", id })}
       />
     </section>
   );
