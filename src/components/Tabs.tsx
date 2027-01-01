@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 
 export const TABS = [
   { id: "route", name: "Route", icon: "M6 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM18 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM8.5 18.5H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5" },
@@ -13,27 +14,61 @@ export const TABS = [
 /** Places is a page of its own. The others are parts of the trip page. */
 export type Tab = (typeof TABS)[number]["id"];
 
+/** These open from the last tab, so the bar stays at five. */
+const IN_MORE: readonly Tab[] = ["before", "notes"];
+const MORE = "M5 12h.01M12 12h.01M19 12h.01";
+
+function Icon({ d, width = 2 }: { d: string; width?: number }) {
+  return <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
+}
+
 /** The bar at the bottom of a phone. */
 export function Tabs({ tab }: { tab: Tab }) {
+  const [open, setOpen] = useState(false);
+  const more = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!more.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      trigger.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
+
+  const link = (t: (typeof TABS)[number]) => {
+    const inside = <><Icon d={t.icon} />{t.name}</>;
+    const props = {
+      "aria-current": t.id === tab ? ("page" as const) : undefined,
+      onClick: () => {
+        setOpen(false);
+        if (t.id === tab) scrollTo({ top: 0, behavior: "smooth" });
+      },
+    };
+    if (t.id === "places") return <Link key={t.id} href="/places" scroll={tab !== "places"} {...props}>{inside}</Link>;
+    // From the places page these lead back to the trip page
+    return tab === "places" ? <Link key={t.id} href={`/#${t.id}`} {...props}>{inside}</Link> : <a key={t.id} href={`#${t.id}`} {...props}>{inside}</a>;
+  };
+  const inMore = TABS.filter((t) => IN_MORE.includes(t.id)), here = inMore.find((t) => t.id === tab);
   return (
     <nav className="tabs" aria-label="Sections">
-      {TABS.map((t) => {
-        const inside = (
-          <>
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={t.icon} /></svg>
-            {t.name}
-          </>
-        );
-        const props = {
-          "aria-current": t.id === tab ? ("page" as const) : undefined,
-          onClick: () => {
-            if (t.id === tab) scrollTo({ top: 0, behavior: "smooth" });
-          },
-        };
-        if (t.id === "places") return <Link key={t.id} href="/places" scroll={tab !== "places"} {...props}>{inside}</Link>;
-        // From the places page these lead back to the trip page
-        return tab === "places" ? <Link key={t.id} href={`/#${t.id}`} {...props}>{inside}</Link> : <a key={t.id} href={`#${t.id}`} {...props}>{inside}</a>;
-      })}
+      {TABS.filter((t) => !IN_MORE.includes(t.id)).map(link)}
+      <div className="more" ref={more}>
+        <button ref={trigger} type="button" aria-expanded={open} aria-controls="more-tabs" data-here={here ? true : undefined} onClick={() => setOpen(!open)}>
+          <Icon d={MORE} width={4} />More{here && <span className="sr">, {here.name} is open</span>}
+        </button>
+        <div className="more-list" id="more-tabs" hidden={!open}>{inMore.map(link)}</div>
+      </div>
     </nav>
   );
 }
