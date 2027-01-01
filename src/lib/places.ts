@@ -13,6 +13,8 @@ export const CHANCES = [
 type Chance = (typeof CHANCES)[number]["id"];
 
 export type Place = {
+  /** Names its page, together with the stop. */
+  id: string;
   key: string;
   name: string;
   stop: Stop;
@@ -38,11 +40,11 @@ export function placesIn(plan: Plan, rows: Row[], nights: Record<string, number>
       if (stop.kind === "home") return [];
       const arrive = rows[i].arrive, at = find([STOP_SEARCHES[stop.id] ?? ""]);
       const main: Place = {
-        key: stop.id, name: stop.name, stop, main: true, type: STOP_TYPES[stop.id] ?? "town", chance: "planned",
+        id: stop.id, key: stop.id, name: stop.name, stop, main: true, type: STOP_TYPES[stop.id] ?? "town", chance: "planned",
         day: at?.fits ? at.day : arrive, time: at?.fits ? at.item.time : "", note: stop.line, q: STOP_SEARCHES[stop.id] ?? `${stop.name}, ${stop.state}`,
       };
       const inside = SIGHTS.filter((s) => s.stop === stop.id).flatMap((s): Place[] => {
-        const place = { key: `${stop.id} ${s.name}`, name: s.name, stop, main: false, type: s.type, q: s.q };
+        const place = { id: s.id, key: `${stop.id} ${s.name}`, name: s.name, stop, main: false, type: s.type, q: s.q };
         const t = find([s.q, ...(s.also ?? [])]);
         // Without enough nights the timetable does not happen, so its places are only a maybe
         if (t) return [{ ...place, chance: !t.fits ? "spare" : t.item.optional ? "optional" : "planned", day: t.day, time: t.fits ? t.item.time : "", note: t.item.note }];
@@ -55,6 +57,8 @@ export function placesIn(plan: Plan, rows: Row[], nights: Record<string, number>
     })
     .sort((a, b) => a.day - b.day || order.get(a.stop.id)! - order.get(b.stop.id)! || +b.main - +a.main || (a.time || "99").localeCompare(b.time || "99"));
 }
+
+export const pageOf = (p: Place) => (p.main ? `/places/${p.stop.id}` : `/places/${p.stop.id}/${p.id}`);
 
 export const SORTS = [
   { id: "stop", name: "Place by place" },

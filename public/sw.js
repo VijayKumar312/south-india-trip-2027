@@ -2,8 +2,8 @@
 const CACHE = "trip-v1";
 /** Pages that open without a signal. */
 const PAGES = ["/", "/places"];
-/** Each place has its own page too. */
-const isPage = (path) => PAGES.includes(path) || /^\/places\/[a-z-]+$/.test(path);
+/** Each stop, and each place inside it, has its own page too. */
+const isPage = (path) => PAGES.includes(path) || /^\/places(\/[a-z-]+){1,2}$/.test(path);
 const DAY_MS = 864e5;
 const LASTING = /^\/(_next\/static|_next\/image|map|photos|icons)(\/|$)/;
 
@@ -59,7 +59,8 @@ self.addEventListener("message", (e) => {
     const res = await fetch(path);
     if (res.ok) await keepPage(path, res);
   };
-  e.waitUntil(Promise.allSettled(pages.filter(isPage).map(renew)));
+  // One at a time, to leave the signal free for what we are doing
+  e.waitUntil((async () => { for (const p of pages.filter(isPage)) await renew(p).catch(() => {}); })());
   e.waitUntil(
     caches.open(CACHE).then((cache) =>
       Promise.allSettled(

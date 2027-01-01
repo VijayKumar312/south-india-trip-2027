@@ -3,19 +3,36 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { STOP_FACTS } from "@/data/facts";
 import { PLANS } from "@/data/plans";
+import { STOPS } from "@/data/stops";
 import { dayName, groupPlaces, placesIn } from "@/lib/places";
 import { useSync } from "@/lib/sync";
 import { usePlan, viewPlan } from "@/lib/trip";
+import { Facts, FactsNote } from "./Facts";
 import { mapsSearch, PHOTO_SIZES, PlaceRow } from "./PlaceRow";
 import { PHOTOS, Viewer } from "./Viewer";
+
+const back = <Link className="place-back" href="/places">All our places</Link>;
+
+/** The outline of a place's page, in the same sizes, so nothing jumps when it fills in. */
+export function PlaceWaiting() {
+  return (
+    <section className="place-page place-waiting" aria-busy="true">
+      {back}
+      <p className="sr" role="status">Opening the place…</p>
+      <div className="wait-name" />
+      <div className="wait-facts" />
+      <div className="place-pics" data-n="2"><div /><div /></div>
+    </section>
+  );
+}
 
 /** Everything we want to see at one stop, in the selected plan. */
 export function StopPlaces({ id }: { id: string }) {
   useSync();
   const { trip, plan, nights, days } = usePlan();
   const [photo, setPhoto] = useState<number | null>(null);
-  const back = <Link className="place-back" href="/places">All our places</Link>;
 
   const stops = plan.stops.filter((s) => s.kind !== "home"), at = stops.findIndex((s) => s.id === id), stop = stops[at];
   if (!stop) {
@@ -50,7 +67,7 @@ export function StopPlaces({ id }: { id: string }) {
         <div className="place-pics" data-n={pics.length}>
           {pics.map((p, i) => (
             <button key={p.src} type="button" onClick={() => setPhoto(i)} aria-label={`View larger: ${p.alt}`}>
-              <Image src={p.src} alt={p.alt} width={p.w} height={p.h} sizes={PHOTO_SIZES} />
+              <Image src={p.src} alt={p.alt} width={p.w} height={p.h} sizes={PHOTO_SIZES} loading="eager" />
             </button>
           ))}
         </div>
@@ -58,8 +75,8 @@ export function StopPlaces({ id }: { id: string }) {
       <p>{stop.body}</p>
       <p className="place-links">
         <a href={mapsSearch(main.q)} target="_blank" rel="noreferrer">Open in Google Maps</a>
+        {groups.length > 0 && <a href="#facts">What we need to know</a>}
         <Link href={`/#${id}`}>See it on our route</Link>
-        {stop.link && <a href={stop.link.href} target="_blank" rel="noreferrer">{stop.link.label}</a>}
       </p>
       {groups.length > 0 ? (
         <div className="places-list">
@@ -72,7 +89,11 @@ export function StopPlaces({ id }: { id: string }) {
           ))}
         </div>
       ) : stop.todo.length > 0 && <><h2>What we do here</h2>{todo}</>}
-      {stop.know && <p className="know"><strong>Good to know.</strong> {stop.know}</p>}
+      <h2 id="facts">What we need to know</h2>
+      <dl className="place-table"><Facts facts={STOP_FACTS[id]} /></dl>
+      <FactsNote />
+      {/* The usual note says the same as the facts. A plan's own note does not. */}
+      {stop.know && stop.know !== STOPS.find((s) => s.id === id)?.know && <p className="know"><strong>In {plan.label}.</strong> {stop.know}</p>}
       <nav className="place-next" aria-label="Places before and after">
         {before && <Link href={`/places/${before.id}`}><small>Before this</small>{before.name}</Link>}
         {after && <Link href={`/places/${after.id}`}><small>After this</small>{after.name}</Link>}

@@ -12,6 +12,8 @@ import { SearchBox } from "./Finder";
 import { PHOTO_SIZES, PlaceRow } from "./PlaceRow";
 import { PHOTOS } from "./Viewer";
 
+/** How many cards are on screen at first. Their photos load without waiting. */
+const EARLY = 6;
 const NONE: Filters = { type: "", chance: "", state: "" };
 
 export function Places() {
@@ -108,7 +110,7 @@ export function Places() {
         {!shown.length && <p>No places in {plan.label} match that.</p>}
         {sort === "stop" && shown.length > 0 && (
           <ul className="place-cards">
-            {stopsOf(shown).map(({ stop, inside }) => <StopCard key={stop.id} stop={stop} inside={inside} narrowed={narrowed} day={dayName(trip.start, all.find((p) => p.main && p.stop.id === stop.id)!.day)} />)}
+            {stopsOf(shown).map(({ stop, inside }, i) => <StopCard key={stop.id} early={i < EARLY} stop={stop} inside={inside} narrowed={narrowed} day={dayName(trip.start, all.find((p) => p.main && p.stop.id === stop.id)!.day)} />)}
           </ul>
         )}
         {groups.map((g) => (
@@ -122,13 +124,13 @@ export function Places() {
   );
 }
 
-function StopCard({ stop, inside, narrowed, day }: { stop: Stop; inside: Place[]; narrowed: boolean; day: string }) {
+function StopCard({ stop, inside, narrowed, day, early }: { early: boolean; stop: Stop; inside: Place[]; narrowed: boolean; day: string }) {
   const photo = PHOTOS[stop.id]?.[0], n = inside.length;
   const count = n ? `${n} ${n === 1 ? "place" : "places"} ${narrowed ? "found" : "to see"}` : stop.kind === "halt" ? "We stop for the night" : "";
   return (
     <li>
       <Link href={`/places/${stop.id}`} prefetch={true}>
-        {photo ? <Image src={photo.src} alt="" width={photo.w} height={photo.h} sizes={PHOTO_SIZES} /> : <span className="place-sign" lang={stop.lang} aria-hidden="true">{stop.native}</span>}
+        {photo ? <Image src={photo.src} alt="" width={photo.w} height={photo.h} sizes={PHOTO_SIZES} loading={early ? "eager" : "lazy"} /> : <span className="place-sign" lang={stop.lang} aria-hidden="true">{stop.native}</span>}
         <b>{stop.name}</b>
         <span>{day}</span>
         {count && <span>{count}</span>}

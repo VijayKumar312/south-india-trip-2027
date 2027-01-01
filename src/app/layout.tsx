@@ -18,7 +18,7 @@ export const viewport: Viewport = { themeColor: "#045a3c", viewportFit: "cover" 
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={[latin, te, kn, ta, ml].map((f) => f.variable).join(" ")}>
+    <html lang="en" data-scroll-behavior="smooth" className={[latin, te, kn, ta, ml].map((f) => f.variable).join(" ")}>
       <body>{children}</body>
     </html>
   );

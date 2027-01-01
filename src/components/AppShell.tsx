@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { SIGHTS } from "@/data/places";
 import { PLANS } from "@/data/plans";
 import { bringOldChoices } from "@/lib/trip";
 import { useSync } from "@/lib/sync";
 import { TABS, Tabs, type Tab } from "./Tabs";
 
-/** A page for the places, and one for each stop in any plan. */
-const PLACE_PAGES = ["/places", ...new Set(PLANS.flatMap((p) => p.stops.filter((s) => s.kind !== "home").map((s) => `/places/${s.id}`)))];
+/** Every page under Places: the cards, the stops of any plan, and the places inside them. */
+const PLACE_PAGES = ["/places", ...new Set(PLANS.flatMap((p) => p.stops.filter((s) => s.kind !== "home").map((s) => `/places/${s.id}`))), ...SIGHTS.map((s) => `/places/${s.stop}/${s.id}`)];
 
 /** Below this width each tab is its own screen. Must match the phone styles in globals.css. */
 const PHONE = "(max-width: 760px)";

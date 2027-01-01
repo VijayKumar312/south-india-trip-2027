@@ -23,6 +23,8 @@ export const STOP_SEARCHES: Record<string, string> = {
 };
 
 export type Sight = {
+  /** From the name. It is also the address of the place's page. */
+  id: string;
   name: string;
   stop: string;
   type: PlaceType;
@@ -35,7 +37,7 @@ export type Sight = {
 };
 
 /** Every place inside our stops. A plan shows the ones its timetable or ideas mention. */
-export const SIGHTS: Sight[] = [
+const ALL: Omit<Sight, "id">[] = [
   { name: "Chamundeshwari Temple", stop: "mysuru", type: "temple", q: "Chamundeshwari Temple, Mysuru" },
   { name: "Mysore Palace", stop: "mysuru", type: "history", q: "Mysore Palace, Mysuru" },
   { name: "Brindavan Gardens", stop: "mysuru", type: "forest", q: "Brindavan Gardens, Mysuru" },
@@ -83,6 +85,8 @@ export const SIGHTS: Sight[] = [
   { name: "Gandhi Memorial", stop: "kanyakumari", type: "history", q: "Gandhi Memorial, Kanyakumari", idea: ["Gandhi Memorial"] },
   { name: "Meenakshi Temple", stop: "madurai", type: "temple", q: "Meenakshi Amman Temple, Madurai", idea: ["Meenakshi"] },
 ];
+
+export const SIGHTS: Sight[] = ALL.map((s) => ({ ...s, id: s.name.toLowerCase().replace(/'/g, "").replace(/[^a-z]+/g, "-") }));
 
 // A place added to a timetable but not here would be missing from the page without anyone noticing
 const known = new Set([...SIGHTS.flatMap((s) => [s.q, ...(s.also ?? [])]), ...Object.values(STOP_SEARCHES)]);
