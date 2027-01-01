@@ -1,12 +1,13 @@
+import Link from "next/link";
 import { Journey } from "@/components/Journey";
 import { AddExpense } from "@/components/AddExpense";
 import { AppShell } from "@/components/AppShell";
 import { Costs } from "@/components/Costs";
+import { PhotoCredits } from "@/components/Credits";
 import { Checklist, Planner, RouteLink } from "@/components/Planner";
+import { ToTop } from "@/components/ToTop";
 import { TripNotes } from "@/components/TripNotes";
 import { PlanSwitch } from "@/components/PlanSwitch";
-import photos from "@/data/photos.json";
-import { STOPS } from "@/data/stops";
 
 export default function Home() {
   return (
@@ -14,6 +15,7 @@ export default function Home() {
       <nav className="top" aria-label="Main">
         <PlanSwitch />
         <div className="top-links">
+          <Link href="/places">Places</Link>
           <a href="#days">Days</a>
           <a href="#costs">Costs</a>
           <a href="#before">Checklist</a>
@@ -40,14 +42,7 @@ export default function Home() {
         <details>
           <summary>Photo and map credits</summary>
           <ul>
-            {STOPS.flatMap((s) =>
-              ((photos as Record<string, { page: string; by: string; lic: string; licUrl: string }[]>)[s.id] ?? []).map((p) => (
-                <li key={p.page}>
-                  {s.name}: <a href={p.page}>{p.by}</a>, {p.licUrl ? <a href={p.licUrl}>{p.lic}</a> : p.lic}
-                </li>
-              )),
-            )}
-            <li>Photos are from Wikimedia Commons, resized.</li>
+            <PhotoCredits />
             <li>
               Satellite imagery: <a href="https://cloudless.eox.at">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus
               Sentinel data 2016), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, colours adjusted.
@@ -57,6 +52,7 @@ export default function Home() {
         </details>
       </footer>
       <AddExpense />
+      <ToTop />
     </AppShell>
   );
 }

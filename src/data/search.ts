@@ -17,13 +17,16 @@ export const pageOf = (wanted: number, total: number, size: number) => {
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
+/** True if every word is somewhere in the text. */
+export const hasWords = (text: string, words: string[]) => {
+  const plain = text.toLowerCase().replace(/(\d),(?=\d)/g, "$1");
+  return words.every((w) => plain.includes(w));
+};
+
 /** The same search as the server's, on this phone's own copy. Used without a signal, and for changes not sent yet. */
 function findHere<T>(all: T[], textOf: (row: T) => string, q: string, wanted: number, size: number): Page<T> & { found: T[] } {
   const words = wordsIn(q);
-  const found = all.filter((row) => {
-    const text = textOf(row).toLowerCase().replace(/(\d),(?=\d)/g, "$1");
-    return words.every((w) => text.includes(w));
-  });
+  const found = all.filter((row) => hasWords(textOf(row), words));
   const { page, pages } = pageOf(wanted, found.length, size);
   return { rows: found.slice((page - 1) * size, page * size), total: found.length, page, pages, found };
 }

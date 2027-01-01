@@ -252,6 +252,30 @@ footer summary { cursor: pointer; padding: 0.5rem 0; }
 footer ul { columns: 3 17rem; gap: 2rem; font-size: 0.9375rem; padding-top: 0.6rem; }
 footer li { break-inside: avoid; padding: 0.2rem 0; }
 
+/* Places page */
+.places { max-width: 86rem; margin: auto; padding: 8rem clamp(1rem, 5vw, 5rem) 5rem; display: grid; grid-template-columns: minmax(17rem, 1fr) 2.2fr; gap: clamp(2rem, 5vw, 5rem); align-items: start; }
+.places-side { position: sticky; top: 6.5rem; display: grid; gap: 1.1rem; }
+.places h1 { font-size: clamp(2.5rem, 5vw, 4.25rem); }
+.places-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+.places-pick label { min-width: 0; }
+.places-pick span { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+.places-count { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.2rem; min-height: 2.75rem; }
+.places-count p { font-weight: 700; }
+.places-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.6rem; min-width: 0; }
+.places-list h2 { font-size: 1.75rem; padding-bottom: 0.6rem; border-bottom: 2px solid var(--tar); }
+.places-list li { display: flex; justify-content: space-between; gap: 1.25rem; padding: 0.9rem 0 0.8rem; border-bottom: 1px solid var(--rule); }
+.places-list li > div { min-width: 0; max-width: 38rem; }
+.places-list h3 { font-size: 1.1875rem; font-stretch: 92%; font-weight: 650; line-height: 1.2; }
+.places-list [data-main] h3 { font-size: 1.625rem; font-stretch: 82%; font-weight: 700; }
+.places-list h3 a { color: var(--sign); display: inline-block; margin-right: 0.6rem; padding-block: 0.3rem; }
+.places-list h3 i { display: inline-block; font-size: 1.0625rem; font-weight: 500; letter-spacing: 0; color: var(--ink-2); }
+.place-what { color: var(--ink-2); font-size: 0.9375rem; }
+.place-what b { margin-right: 0.6rem; color: var(--tar); font-weight: 700; font-variant-numeric: tabular-nums; }
+.place-what em { display: inline-block; margin-left: 0.6rem; padding: 0.12rem 0.5rem 0.05rem; font-style: normal; font-size: 0.875rem; font-weight: 600; color: var(--tar); background: var(--paint); border-radius: 4px; }
+.place-more { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; color: var(--sign); }
+.places-list img { flex: none; width: 11rem; height: 8rem; object-fit: cover; border-radius: 6px; }
+.top [aria-current="page"] { color: var(--cap); }
+
 .tabs { display: none; }
 .sync-note { padding: 0.7rem 0.9rem 0.6rem; background: var(--paint); border-left: 5px solid var(--cap); border-radius: 4px; }
 .follow { background: var(--cap); border-radius: 8px; padding: 1rem 1.1rem; display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; }
@@ -300,6 +324,10 @@ footer li { break-inside: avoid; padding: 0.2rem 0; }
 /* Add an expense from anywhere */
 .add { position: fixed; right: clamp(0.75rem, 3vw, 2.5rem); bottom: 1.1rem; z-index: 25; gap: 0.5rem; box-shadow: 0 0 0 2px var(--tar), 0 6px 18px rgb(23 32 29 / 0.35); }
 .add svg { margin-top: -0.15rem; }
+.totop { position: fixed; right: clamp(0.75rem, 3vw, 2.5rem); bottom: 1.1rem; z-index: 25; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--sign); color: var(--paint); box-shadow: 0 0 0 2px var(--paint), 0 6px 18px rgb(23 32 29 / 0.35); }
+.totop:hover { background: var(--sign-deep); }
+/* On the trip page it stays clear of the expense button */
+.add ~ .totop { bottom: 4.6rem; }
 .sheet { width: min(32rem, 100vw); max-width: none; max-height: calc(100dvh - 2rem); margin: auto; border: 0; border-radius: 12px; padding: 1.4rem 1.5rem 1.6rem; background: var(--verge); color: var(--tar); overscroll-behavior: contain; }
 .sheet::backdrop { background: rgb(23 32 29 / 0.6); }
 .sheet h2 { font-size: 1.75rem; margin: 0; padding-right: 4rem; }
@@ -382,8 +410,8 @@ footer li { break-inside: avoid; padding: 0.2rem 0; }
   html { scroll-padding: calc(var(--bar) + 0.75rem) 0 var(--tabs); }
   button, a, input, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .app { padding-bottom: var(--tabs); }
-  .tabs { position: fixed; inset: auto 0 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--tabs); padding-bottom: env(safe-area-inset-bottom); background: var(--sign); color: var(--paint); }
-  .tabs a { display: grid; justify-items: center; align-content: center; gap: 0.15rem; font-size: 0.8125rem; font-weight: 600; line-height: 1.1; text-decoration: none; }
+  .tabs { position: fixed; inset: auto 0 0; z-index: 30; display: grid; grid-template-columns: repeat(6, 1fr); height: var(--tabs); padding-bottom: env(safe-area-inset-bottom); background: var(--sign); color: var(--paint); }
+  .tabs a { min-width: 0; display: grid; justify-items: center; align-content: center; gap: 0.15rem; font-size: 0.8125rem; font-weight: 600; line-height: 1.1; text-decoration: none; }
   .tabs a[aria-current] { color: var(--cap); box-shadow: inset 0 3px var(--cap); }
   .tabs a:focus-visible { outline-offset: -4px; box-shadow: none; }
   .top-links { display: none !important; }
@@ -403,12 +431,22 @@ footer li { break-inside: avoid; padding: 0.2rem 0; }
   .app:not([data-tab="route"]) .top > div { box-shadow: none; }
   .switch-menu { max-width: calc(100vw - 1.5rem); }
 
+  .places { min-height: 100svh; padding: calc(var(--bar) + 1.5rem) 1rem 2.5rem; display: block; }
+  .places-side { position: static; }
+  .places h1 { font-size: 2.25rem; }
+  .places-list { margin-top: 1rem; }
+  .places-list img { width: 6.5rem; height: 6.5rem; }
+  .places-list li { gap: 0.9rem; }
+
   .stage { height: calc(100svh - var(--tabs)); }
   .track { margin-top: calc(var(--tabs) - 100svh); }
   .hero, .finale { min-height: calc(100svh - var(--tabs)); }
 
   .add { width: 3.5rem; height: 3.5rem; padding: 0; justify-content: center; border-radius: 50%; right: 0.75rem; bottom: calc(var(--tabs) + 0.75rem); }
   .add svg { margin: 0; }
+  .totop, .add ~ .totop { width: 3rem; height: 3rem; right: 0.75rem; bottom: calc(var(--tabs) + 1rem); }
+  .add ~ .totop { right: auto; left: 0.75rem; }
+  .admin ~ .totop { bottom: calc(1rem + env(safe-area-inset-bottom)); }
   .add span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .toast { bottom: calc(var(--tabs) + 5rem); }
   .sheet { position: fixed; inset: auto 0 var(--keys, 0px); width: 100%; max-height: calc(100dvh - var(--keys, 0px) - 1rem); margin: 0; border-radius: 16px 16px 0 0; padding: 1.2rem 1rem calc(1.2rem + env(safe-area-inset-bottom)); }
@@ -437,6 +475,16 @@ footer li { break-inside: avoid; padding: 0.2rem 0; }
   .entries li li > button { grid-row: 2; }
   .entries li li > button:last-child { justify-self: end; }
   .entries li li > button:nth-child(3) { justify-self: start; }
+}
+/* The narrowest phones */
+@media (max-width: 350px) {
+  .board li { grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 0.6rem; }
+  .b-day { grid-column: 1 / -1; }
+  .b-day:empty { display: none; }
+  .b-n output { width: 3.9rem; }
+  .b-stop i { font-size: 0.8125rem; }
+  .places-list img { width: 4.5rem; height: 4.5rem; }
+  .places-list [data-main] h3 { font-size: 1.375rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 

@@ -18,6 +18,7 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: "Add an expense", url: "/#costs" },
       { name: "See the days", url: "/#days" },
+      { name: "See our places", url: "/places" },
     ],
   };
 }

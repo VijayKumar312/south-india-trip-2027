@@ -1,5 +1,7 @@
 // Lets the installed app open without a signal. Trip data is never kept here: the page stores that itself.
 const CACHE = "trip-v1";
+/** Pages that open without a signal. */
+const PAGES = ["/", "/places"];
 const LASTING = /^\/(_next\/static|_next\/image|map|photos|icons)(\/|$)/;
 
 // Photos are served per accepted format, so a saved one must match whatever the page asks with
@@ -12,12 +14,12 @@ const keep = async (cache, url) => {
 };
 
 /** Keeps a page only once every file it needs is kept too, so an offline copy is never half there. */
-async function keepPage(res) {
+async function keepPage(path, res) {
   const html = await res.clone().text();
   const cache = await caches.open(CACHE);
   const files = new Set([...html.matchAll(/\/_next\/static\/[^"'\\\s)<>]+/g)].map((m) => m[0]));
   await Promise.all([...files].map((f) => keep(cache, f)));
-  await cache.put("/", res);
+  await cache.put(path, res);
 }
 
 self.addEventListener("install", (e) => {
@@ -25,7 +27,7 @@ self.addEventListener("install", (e) => {
     (async () => {
       const cache = await caches.open(CACHE);
       await Promise.all(["/map/base.webp", "/map/strip.webp", "/map/car.webp"].map((f) => keep(cache, f)));
-      await keepPage(await fetch("/"));
+      await Promise.all(PAGES.map(async (p) => keepPage(p, await fetch(p))));
       await self.skipWaiting();
     })(),
   );
@@ -56,15 +58,15 @@ self.addEventListener("fetch", (e) => {
   if (request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
-    if (url.pathname !== "/") return;
+    if (!PAGES.includes(url.pathname)) return;
     const fresh = fetch(request).then((res) => {
-      if (res.ok) e.waitUntil(keepPage(res.clone()).catch(() => {}));
+      if (res.ok) e.waitUntil(keepPage(url.pathname, res.clone()).catch(() => {}));
       return res;
     });
     e.waitUntil(fresh.catch(() => {}));
     e.respondWith(
       (async () => {
-        const saved = await caches.match("/", SAME);
+        const saved = await caches.match(url.pathname, SAME);
         if (!saved) return fresh;
         // On a weak signal, show the saved copy instead of a blank screen
         const slow = new Promise((r) => setTimeout(r, 3000, saved));

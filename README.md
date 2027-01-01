@@ -43,4 +43,6 @@ Shared notes are in `trip_notes`. They are saved and sent the same way as expens
 
 ## Admin page
 
+`/places` lists every place in the plan on screen, with search, filters and sorting. Days, times and notes come from the plan. The list itself is `SIGHTS` in `src/data/places.ts`, and the build stops if a plan's timetable has a place that is not in it.
+
 `/admin` manages the lists under "Paid by", "For" and "Paid with", says whose phone is whose, and shows the expense history with a way to restore deleted expenses. Renaming someone also renames them on their expenses. Removing someone hides the name, and their expenses stay in the totals. It also has a to-do list that only admins see, and all the notes. A note made there is private unless we untick that. Private notes are in their own table, `notes`, which the trip page never reads, and changing a note between private and shared moves it.

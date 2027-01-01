@@ -3,15 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { bringOldChoices } from "@/lib/trip";
 import { useSync } from "@/lib/sync";
-
-const TABS = [
-  { id: "route", name: "Route", icon: "M6 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM18 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM8.5 18.5H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5" },
-  { id: "days", name: "Days", icon: "M4 6.5h16v14H4zM4 11h16M8.5 3.5v5M15.500 3.5v5" },
-  { id: "costs", name: "Costs", icon: "M6.500 4h11M6.500 9h11M6.500 4H10a5 5 0 0 1 0 10H6.500L15 21" },
-  { id: "before", name: "Checklist", icon: "M3.500 6.500 5.500 8.500 9 4.500M3.500 16.500l2 2 3.500-4M13 7h7.500M13 17h7.500" },
-  { id: "notes", name: "Notes", icon: "M5 3.500h14v11.500L13.500 20.500H5zM19 15h-5.500v5.500M8.500 8h7M8.500 12h4" },
-] as const;
-type Tab = (typeof TABS)[number]["id"];
+import { TABS, Tabs, type Tab } from "./Tabs";
 
 /** Below this width each tab is its own screen. Must match the phone styles in globals.css. */
 const PHONE = "(max-width: 760px)";
@@ -78,23 +70,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       className="app" data-tab={tab}
       onClickCapture={(e) => {
         // Each tab keeps its own place, noted before the link moves the page
-        if ((e.target as Element).closest('a[href^="#"]')) places.current[tab] = scrollY;
+        if ((e.target as Element).closest('a[href^="#"], a[href="/places"]')) places.current[tab] = scrollY;
       }}
     >
       {children}
-      <nav className="tabs" aria-label="Sections">
-        {TABS.map((t) => (
-          <a
-            key={t.id} href={`#${t.id}`} aria-current={t.id === tab ? "page" : undefined}
-            onClick={() => {
-              if (t.id === tab) scrollTo({ top: 0, behavior: "smooth" });
-            }}
-          >
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={t.icon} /></svg>
-            {t.name}
-          </a>
-        ))}
-      </nav>
+      <Tabs tab={tab} />
     </div>
   );
 }
