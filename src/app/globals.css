@@ -329,6 +329,17 @@ html:has(.drawer[open]) { overflow: hidden; }
 .place-table dd { margin: 0; overflow-wrap: anywhere; }
 .place-table dd a { display: flex; align-items: center; width: fit-content; min-height: 2.75rem; font-weight: 600; color: var(--sign); }
 .fact-ahead { display: block; width: fit-content; margin-bottom: 0.3rem; padding: 0.15rem 0.5rem 0.05rem; background: var(--cap); border-radius: 4px; font-size: 0.9375rem; }
+.food section { margin-top: 1.4rem; max-width: 40rem; }
+.food li { padding: 0.8rem 0 0.7rem; border-bottom: 1px solid var(--rule); }
+.food h4 { font-size: 1.125rem; font-weight: 650; }
+.food li a { display: flex; align-items: center; width: fit-content; min-height: 2.75rem; font-weight: 600; color: var(--sign); }
+.food-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; margin: 0.15rem 0 0.25rem; }
+.food-tags .fact-ahead { margin: 0; }
+/* The square and dot printed on food packets in India, always with the word beside it. */
+.diet { --dot: #17803d; display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.9375rem; color: var(--ink-2); }
+.diet::before { content: ""; width: 1rem; height: 1rem; border: 2px solid var(--dot); border-radius: 2px; background: radial-gradient(circle, var(--dot) 42%, transparent 46%); }
+.diet[data-diet="Egg"] { --dot: #b97a00; }
+.diet[data-diet="Fish"], .diet[data-diet="Meat"] { --dot: #a33a1f; }
 .facts-note { margin-top: 0.8rem; max-width: 40rem; font-size: 0.9375rem; color: var(--ink-2); }
 .place-others p { width: 100%; }
 .place-waiting div > div, .wait-name, .wait-facts { background: var(--rule); border-radius: 8px; }

@@ -4,12 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { STOP_FACTS } from "@/data/facts";
+import { FOOD } from "@/data/food";
 import { PLANS } from "@/data/plans";
 import { STOPS } from "@/data/stops";
 import { dayName, groupPlaces, placesIn } from "@/lib/places";
 import { useSync } from "@/lib/sync";
 import { usePlan, viewPlan } from "@/lib/trip";
 import { Facts, FactsNote } from "./Facts";
+import { Food } from "./Food";
 import { mapsSearch, PHOTO_SIZES, PlaceRow } from "./PlaceRow";
 import { PHOTOS, Viewer } from "./Viewer";
 
@@ -75,7 +77,8 @@ export function StopPlaces({ id }: { id: string }) {
       <p>{stop.body}</p>
       <p className="place-links">
         <a href={mapsSearch(main.q)} target="_blank" rel="noreferrer">Open in Google Maps</a>
-        {groups.length > 0 && <a href="#facts">What we need to know</a>}
+        {FOOD[id] && <a href="#food">What we want to eat</a>}
+        <a href="#facts">What we need to know</a>
         <Link href={`/#${id}`}>See it on our route</Link>
       </p>
       {groups.length > 0 ? (
@@ -89,6 +92,7 @@ export function StopPlaces({ id }: { id: string }) {
           ))}
         </div>
       ) : stop.todo.length > 0 && <><h2>What we do here</h2>{todo}</>}
+      {FOOD[id] && <Food stop={id} plan={plan.id} />}
       <h2 id="facts">What we need to know</h2>
       <dl className="place-table"><Facts facts={STOP_FACTS[id]} /></dl>
       <FactsNote />
