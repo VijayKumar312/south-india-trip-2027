@@ -57,7 +57,8 @@ export function placesIn(plan: Plan, rows: Row[], nights: Record<string, number>
 }
 
 export const SORTS = [
-  { id: "trip", name: "Trip order" },
+  { id: "stop", name: "Place by place" },
+  { id: "trip", name: "Day by day" },
   { id: "late", name: "Last day first" },
   { id: "name", name: "Name, A to Z" },
   { id: "type", name: "Type of place" },
@@ -82,6 +83,8 @@ export function searchPlaces(all: Place[], q: string, start: string) {
     return numbers.every((n) => its.includes(n)) && hasWords([p.name, p.stop.name, p.stop.native, p.stop.state, typeOf(p).many, typeOf(p).one, chanceOf(p).name, p.note, day, p.time].join(" "), rest);
   });
 }
+/** The stops that still have something to show, in trip order. Each comes with the matching places inside it. */
+export const stopsOf = (all: Place[]) => [...new Set(all.map((p) => p.stop))].map((stop) => ({ stop, inside: all.filter((p) => p.stop === stop && !p.main) }));
 const valueOf = { type: (p: Place) => p.type, chance: (p: Place) => p.chance, state: (p: Place) => p.stop.state } satisfies Record<keyof Filters, (p: Place) => string>;
 /** The places that pass the filters, leaving one filter out to count what it could show. */
 export const filterPlaces = (all: Place[], f: Filters, except?: keyof Filters) =>
@@ -89,7 +92,7 @@ export const filterPlaces = (all: Place[], f: Filters, except?: keyof Filters) =
 export const countBy = (all: Place[], k: keyof Filters, value: string) => all.filter((p) => valueOf[k](p) === value).length;
 
 /** The list under its headings. Sorted by name there is only one group, without a heading. */
-export function groupPlaces(all: Place[], sort: Sort, start: string): { title: string; places: Place[] }[] {
+export function groupPlaces(all: Place[], sort: Exclude<Sort, "stop">, start: string): { title: string; places: Place[] }[] {
   const byName = (a: Place, b: Place) => a.name.localeCompare(b.name, "en");
   if (sort === "name") return all.length ? [{ title: "", places: [...all].sort(byName) }] : [];
   if (sort === "type") return TYPES.map((t) => ({ title: t.many as string, places: all.filter((p) => p.type === t.id) })).filter((g) => g.places.length);

@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { PLANS } from "@/data/plans";
 import { bringOldChoices } from "@/lib/trip";
 import { useSync } from "@/lib/sync";
 import { TABS, Tabs, type Tab } from "./Tabs";
+
+/** A page for the places, and one for each stop in any plan. */
+const PLACE_PAGES = ["/places", ...new Set(PLANS.flatMap((p) => p.stops.filter((s) => s.kind !== "home").map((s) => `/places/${s.id}`)))];
 
 /** Below this width each tab is its own screen. Must match the phone styles in globals.css. */
 const PHONE = "(max-width: 760px)";
@@ -51,7 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const keep = async () => {
       const worker = (await navigator.serviceWorker.ready).active;
       const loaded = performance.getEntriesByType("resource").map((e) => e.name);
-      worker?.postMessage({ keep: [...loaded, ...[...document.querySelectorAll<HTMLImageElement>(".journey img")].map(photoUrl)] });
+      worker?.postMessage({ keep: [...loaded, ...[...document.querySelectorAll<HTMLImageElement>(".journey img")].map(photoUrl)], pages: PLACE_PAGES });
     };
     // After the page itself is done, so the photos do not slow it down
     const later = setTimeout(() => void keep(), 4000);

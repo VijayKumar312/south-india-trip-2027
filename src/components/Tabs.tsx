@@ -52,10 +52,10 @@ export function Tabs({ tab }: { tab: Tab }) {
       "aria-current": t.id === tab ? ("page" as const) : undefined,
       onClick: () => {
         setOpen(false);
-        if (t.id === tab) scrollTo({ top: 0, behavior: "smooth" });
+        if (t.id === tab && tab !== "places") scrollTo({ top: 0, behavior: "smooth" });
       },
     };
-    if (t.id === "places") return <Link key={t.id} href="/places" scroll={tab !== "places"} {...props}>{inside}</Link>;
+    if (t.id === "places") return <Link key={t.id} href="/places" {...props}>{inside}</Link>;
     // From the places page these lead back to the trip page
     return tab === "places" ? <Link key={t.id} href={`/#${t.id}`} {...props}>{inside}</Link> : <a key={t.id} href={`#${t.id}`} {...props}>{inside}</a>;
   };

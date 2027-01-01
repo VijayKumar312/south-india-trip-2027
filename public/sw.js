@@ -2,6 +2,9 @@
 const CACHE = "trip-v1";
 /** Pages that open without a signal. */
 const PAGES = ["/", "/places"];
+/** Each place has its own page too. */
+const isPage = (path) => PAGES.includes(path) || /^\/places\/[a-z-]+$/.test(path);
+const DAY_MS = 864e5;
 const LASTING = /^\/(_next\/static|_next\/image|map|photos|icons)(\/|$)/;
 
 // Photos are served per accepted format, so a saved one must match whatever the page asks with
@@ -15,11 +18,16 @@ const keep = async (cache, url) => {
 
 /** Keeps a page only once every file it needs is kept too, so an offline copy is never half there. */
 async function keepPage(path, res) {
-  const html = await res.clone().text();
+  const html = await res.text();
   const cache = await caches.open(CACHE);
   const files = new Set([...html.matchAll(/\/_next\/static\/[^"'\\\s)<>]+/g)].map((m) => m[0]));
   await Promise.all([...files].map((f) => keep(cache, f)));
-  await cache.put(path, res);
+  const headers = new Headers(res.headers);
+  // The text is already unpacked
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+  headers.set("x-kept", new Date().toUTCString());
+  await cache.put(path, new Response(html, { headers }));
 }
 
 self.addEventListener("install", (e) => {
@@ -43,7 +51,15 @@ self.addEventListener("activate", (e) => {
 });
 
 self.addEventListener("message", (e) => {
-  const urls = Array.isArray(e.data?.keep) ? e.data.keep : [];
+  const urls = Array.isArray(e.data?.keep) ? e.data.keep : [], pages = Array.isArray(e.data?.pages) ? e.data.pages : [];
+  // Moving around inside the app does not load whole pages, so they are kept here, and renewed once a day
+  const renew = async (path) => {
+    const saved = await caches.match(path, SAME);
+    if (saved && Date.now() - Date.parse(saved.headers.get("x-kept") ?? "") < DAY_MS) return;
+    const res = await fetch(path);
+    if (res.ok) await keepPage(path, res);
+  };
+  e.waitUntil(Promise.allSettled(pages.filter(isPage).map(renew)));
   e.waitUntil(
     caches.open(CACHE).then((cache) =>
       Promise.allSettled(
@@ -58,7 +74,7 @@ self.addEventListener("fetch", (e) => {
   if (request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
-    if (!PAGES.includes(url.pathname)) return;
+    if (!isPage(url.pathname)) return;
     const fresh = fetch(request).then((res) => {
       if (res.ok) e.waitUntil(keepPage(url.pathname, res.clone()).catch(() => {}));
       return res;

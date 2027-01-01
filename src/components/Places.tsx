@@ -2,15 +2,16 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useState } from "react";
-import photos from "@/data/photos.json";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { TYPES } from "@/data/places";
-import { CHANCES, chanceOf, countBy, dayName, filterPlaces, groupPlaces, placesIn, searchPlaces, SORTS, typeOf, type Filters, type Place, type Sort } from "@/lib/places";
+import type { Stop } from "@/data/stops";
+import { CHANCES, countBy, dayName, filterPlaces, groupPlaces, placesIn, searchPlaces, SORTS, stopsOf, type Filters, type Place, type Sort } from "@/lib/places";
 import { useSync } from "@/lib/sync";
 import { usePlan } from "@/lib/trip";
 import { SearchBox } from "./Finder";
+import { PHOTO_SIZES, PlaceRow } from "./PlaceRow";
+import { PHOTOS } from "./Viewer";
 
-const PHOTOS = photos as Record<string, { src: string; w: number; h: number; alt: string }[]>;
 const NONE: Filters = { type: "", chance: "", state: "" };
 
 export function Places() {
@@ -18,7 +19,14 @@ export function Places() {
   const { trip, plan, nights, days } = usePlan();
   const [q, setQ] = useState("");
   const [filters, setFilters] = useState(NONE);
-  const [sort, setSort] = useState<Sort>("trip");
+  const [sort, setSort] = useState<Sort>("stop");
+  // On a phone the choices are in a drawer, so the cards come first
+  const drawer = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = drawer.current;
+    // Not left open behind another page
+    return () => el?.close();
+  }, []);
   // A new box each time it is cleared from outside
   const [box, setBox] = useState(0);
   const search = useCallback((text: string) => setQ(text), []);
@@ -26,39 +34,45 @@ export function Places() {
   const all = placesIn(plan, days.rows, nights);
   const matching = searchPlaces(all, q, trip.start);
   const shown = filterPlaces(matching, filters);
-  const groups = groupPlaces(shown, sort, trip.start);
+  const groups = sort === "stop" ? [] : groupPlaces(shown, sort, trip.start);
   const states = [...new Set(all.map((p) => p.stop.state))];
-  const narrowed = !!q || Object.values(filters).some(Boolean);
+  const picked = Object.values(filters).filter(Boolean).length, narrowed = !!q || picked > 0;
 
   const choices: { id: keyof Filters; label: string; any: string; options: { id: string; name: string }[] }[] = [
     { id: "type", label: "Type", any: "All types", options: TYPES.map((t) => ({ id: t.id, name: t.many })) },
     { id: "chance", label: "Are we going?", any: "All places", options: [...CHANCES] },
     { id: "state", label: "State", any: "All states", options: states.map((s) => ({ id: s, name: s })) },
   ];
+  const pick = (
+    <>
+      {choices.map((c) => {
+        const from = filterPlaces(matching, filters, c.id);
+        return (
+          <label key={c.id}>
+            <span>{c.label}</span>
+            <select value={filters[c.id]} onChange={(e) => setFilters({ ...filters, [c.id]: e.target.value })}>
+              <option value="">{c.any}</option>
+              {c.options.map((o) => ({ ...o, n: countBy(from, c.id, o.id) })).filter((o) => o.n || o.id === filters[c.id]).map((o) => <option key={o.id} value={o.id}>{o.name} ({o.n})</option>)}
+            </select>
+          </label>
+        );
+      })}
+      <label>
+        <span>Sort by</span>
+        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>{SORTS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+      </label>
+    </>
+  );
   return (
     <section className="places" aria-labelledby="places-h">
       <div className="places-side">
         <h1 id="places-h">Our places</h1>
-        <p><b>{plan.name}.</b> Every stop in {plan.label}, and what we can see at each one.</p>
+        <p><b>{plan.name}.</b> We open a place to see everything we want to do there.</p>
         <SearchBox key={box} label="Search places" placeholder="Name, town, type or day" onSearch={search} />
-        <div className="places-pick">
-          {choices.map((c) => {
-            const from = filterPlaces(matching, filters, c.id);
-            return (
-              <label key={c.id}>
-                <span>{c.label}</span>
-                <select value={filters[c.id]} onChange={(e) => setFilters({ ...filters, [c.id]: e.target.value })}>
-                  <option value="">{c.any}</option>
-                  {c.options.map((o) => ({ ...o, n: countBy(from, c.id, o.id) })).filter((o) => o.n || o.id === filters[c.id]).map((o) => <option key={o.id} value={o.id}>{o.name} ({o.n})</option>)}
-                </select>
-              </label>
-            );
-          })}
-          <label>
-            <span>Sort by</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>{SORTS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
-          </label>
-        </div>
+        <button type="button" className="btn ghost places-open" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}>
+          Filter and sort{picked > 0 && ` (${picked})`}
+        </button>
+        <div className="places-pick">{pick}</div>
         <div className="places-count">
           <p role="status">{narrowed ? `${shown.length} of ${all.length} places` : `${all.length} places`}</p>
           {narrowed && (
@@ -75,10 +89,30 @@ export function Places() {
           )}
         </div>
       </div>
+      <dialog ref={drawer} className="drawer" aria-labelledby="drawer-h" onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+        <div className="drawer-in">
+          <div className="drawer-top">
+            <h2 id="drawer-h">Filter and sort</h2>
+            <button type="button" aria-label="Close" onClick={() => drawer.current?.close()}>
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+          </div>
+          <div className="drawer-pick">{pick}</div>
+          <div className="drawer-end">
+            <button type="button" className="btn" onClick={() => drawer.current?.close()}>{shown.length ? `Show ${shown.length} ${shown.length === 1 ? "place" : "places"}` : "No places match"}</button>
+            {picked > 0 && <button type="button" className="textbtn" onClick={() => setFilters(NONE)}>Clear filters</button>}
+          </div>
+        </div>
+      </dialog>
       <div className="places-list">
         {!shown.length && <p>No places in {plan.label} match that.</p>}
+        {sort === "stop" && shown.length > 0 && (
+          <ul className="place-cards">
+            {stopsOf(shown).map(({ stop, inside }) => <StopCard key={stop.id} stop={stop} inside={inside} narrowed={narrowed} day={dayName(trip.start, all.find((p) => p.main && p.stop.id === stop.id)!.day)} />)}
+          </ul>
+        )}
         {groups.map((g) => (
-          <section key={g.title} aria-label={g.title || "Places by name"}>
+          <section key={g.title} className="place-rows" aria-label={g.title || "Places by name"}>
             {g.title && <h2>{g.title}</h2>}
             <ul>{g.places.map((p) => <PlaceRow key={p.key} place={p} day={sort === "name" || sort === "type" ? dayName(trip.start, p.day) : ""} />)}</ul>
           </section>
@@ -88,26 +122,19 @@ export function Places() {
   );
 }
 
-function PlaceRow({ place: p, day }: { place: Place; day: string }) {
-  const photo = p.main ? PHOTOS[p.stop.id]?.[0] : undefined;
-  const when = [day, p.time].filter(Boolean).join(", ");
+function StopCard({ stop, inside, narrowed, day }: { stop: Stop; inside: Place[]; narrowed: boolean; day: string }) {
+  const photo = PHOTOS[stop.id]?.[0], n = inside.length;
+  const count = n ? `${n} ${n === 1 ? "place" : "places"} ${narrowed ? "found" : "to see"}` : stop.kind === "halt" ? "We stop for the night" : "";
   return (
-    <li data-main={p.main || undefined}>
-      <div>
-        <h3>
-          <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.q)}`} target="_blank" rel="noreferrer">{p.name}<span className="sr">, on Google Maps</span></a>
-          {p.main && <i lang={p.stop.lang}>{p.stop.native}</i>}
-        </h3>
-        <p className="place-what">
-          {when && <b>{when}</b>}
-          {typeOf(p).one}{p.main ? ` in ${p.stop.state}` : ` in ${p.stop.name}`}
-          {p.chance !== "planned" && <em>{chanceOf(p).name}</em>}
-        </p>
-        <p>{p.note}</p>
-        {p.main && <Link className="place-more" href={`/#${p.stop.id}`}>Our plan here<span className="sr">, {p.name}</span></Link>}
-      </div>
-      {/* The same size as on the route, so the copy kept for no signal works here too */}
-      {photo && <Image src={photo.src} alt={photo.alt} width={photo.w} height={photo.h} sizes="(max-width: 760px) 92vw, 440px" />}
+    <li>
+      <Link href={`/places/${stop.id}`} prefetch={true}>
+        {photo ? <Image src={photo.src} alt="" width={photo.w} height={photo.h} sizes={PHOTO_SIZES} /> : <span className="place-sign" lang={stop.lang} aria-hidden="true">{stop.native}</span>}
+        <b>{stop.name}</b>
+        <span>{day}</span>
+        {count && <span>{count}</span>}
+        {/* While searching, say which ones were found */}
+        {narrowed && n > 0 && <small>{inside.slice(0, 3).map((p) => p.name).join(", ")}{n > 3 && ` and ${n - 3} more`}</small>}
+      </Link>
     </li>
   );
 }
