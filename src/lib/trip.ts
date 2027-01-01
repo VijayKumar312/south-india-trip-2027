@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
-import { PEOPLE } from "@/data/expense-items";
+import { FIRST_PEOPLE } from "@/data/expense-items";
 import { PLANS, type Plan } from "@/data/plans";
 import type { Changes, Settings } from "@/data/settings";
-import { saveSettings, seedSettings, settingsNow, subscribe } from "@/lib/sync";
+import { peopleNow, saveSettings, seedSettings, settingsNow, subscribe } from "@/lib/sync";
 
 /** Routing times are free-flow. Add a margin for towns, ghats and traffic. */
 export const TIME_MARGIN = 1.2;
@@ -39,7 +39,7 @@ const DEFAULTS: Trip = {
   nights: Object.fromEntries(PLANS.map((p) => [p.id, Object.fromEntries(p.stops.map((s) => [s.id, s.nights]))])),
   start: "2027-01-05",
   done: {},
-  budget: { people: PEOPLE.length, rooms: 0, room: 0, houseboat: 0, food: 0, local: 0, kmpl: 18, fuel: 105, car: 2300, tolls: 3175, extras: 0 },
+  budget: { people: FIRST_PEOPLE.length, rooms: 0, room: 0, houseboat: 0, food: 0, local: 0, kmpl: 18, fuel: 105, car: 2300, tolls: 3175, extras: 0 },
   km: {},
 };
 
@@ -58,8 +58,8 @@ function difference(from: Trip, to: Trip) {
   return out;
 }
 /** The suggested trip with the group's choices on top. Anything unknown is ignored. */
-function build(settings: Settings, viewing: string | null): Trip {
-  const t: Trip = { ...DEFAULTS, nights: Object.fromEntries(Object.entries(DEFAULTS.nights).map(([p, n]) => [p, { ...n }])), done: {}, km: {}, budget: { ...DEFAULTS.budget } };
+function build(settings: Settings, viewing: string | null, people: number): Trip {
+  const t: Trip = { ...DEFAULTS, nights: Object.fromEntries(Object.entries(DEFAULTS.nights).map(([p, n]) => [p, { ...n }])), done: {}, km: {}, budget: { ...DEFAULTS.budget, people } };
   for (const [key, v] of Object.entries(settings)) {
     const [kind, a, b] = key.split(".");
     if (kind === "plan" && PLANS.some((p) => p.id === v)) t.groupPlanId = v as string;
@@ -75,13 +75,14 @@ function build(settings: Settings, viewing: string | null): Trip {
 
 // Looking at another plan stays on this screen, until someone makes it the group's plan
 let viewing: string | null = null;
-let from: Settings | null = null, trip = DEFAULTS;
+let from: Settings | null = null, count = 0, trip = DEFAULTS;
 
 function read(): Trip {
-  const settings = settingsNow();
-  if (settings !== from || trip.planId !== (viewing ?? trip.groupPlanId)) {
+  const settings = settingsNow(), people = peopleNow();
+  if (settings !== from || people !== count || trip.planId !== (viewing ?? trip.groupPlanId)) {
     from = settings;
-    trip = build(settings, viewing);
+    count = people;
+    trip = build(settings, viewing, people);
   }
   return trip;
 }

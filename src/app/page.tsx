@@ -3,6 +3,7 @@ import { AddExpense } from "@/components/AddExpense";
 import { AppShell } from "@/components/AppShell";
 import { Costs } from "@/components/Costs";
 import { Checklist, Planner, RouteLink } from "@/components/Planner";
+import { TripNotes } from "@/components/TripNotes";
 import { PlanSwitch } from "@/components/PlanSwitch";
 import photos from "@/data/photos.json";
 import { STOPS } from "@/data/stops";
@@ -16,6 +17,7 @@ export default function Home() {
           <a href="#days">Days</a>
           <a href="#costs">Costs</a>
           <a href="#before">Checklist</a>
+          <a href="#notes">Notes</a>
         </div>
       </nav>
       <main>
@@ -24,6 +26,7 @@ export default function Home() {
           <Planner />
           <Costs />
           <Checklist />
+          <TripNotes />
         </div>
       </main>
       <footer>

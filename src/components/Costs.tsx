@@ -1,9 +1,11 @@
 "use client";
 
-import { Fragment, useEffect, useState, type FormEvent } from "react";
-import { isPerson, ITEMS, METHODS, PEOPLE, type Expense, type Item, type Method, type Person } from "@/data/expense-items";
-import { deleteExpense, retry, saveExpense, unlock, useShared } from "@/lib/sync";
+import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
+import { ITEMS, nameOf, type Expense, type Item } from "@/data/expense-items";
+import { searchHere } from "@/data/search";
+import { deleteExpense, findExpenses, retry, saveExpense, unlock, useShared } from "@/lib/sync";
 import { thisDevice } from "@/lib/device";
+import { Pager, SearchBox, useFinder } from "./Finder";
 import { dateFor, dayOf, fmtDate, rupees, setTrip, today, usePlan, type Budget } from "@/lib/trip";
 
 type Field = { k: keyof Budget; label: string; unit: string; min: number };
@@ -38,11 +40,11 @@ function NumberField({ label, unit, min, value, onChange, onBlur }: { label: str
   );
 }
 
-type Line = { item: Item; name: string; estimate: number };
+type Line = { item: string; name: string; estimate: number };
 
 export function Costs() {
   const { trip, plan: chosen, nights, days: plan } = usePlan();
-  const { access, expenses, waiting, rejected } = useShared();
+  const { access, expenses, people, choices, waiting, rejected } = useShared();
   const [editing, setEditing] = useState<Expense | null>(null);
   const b = trip.budget;
   const sleepsAfloat = chosen.stops.some((s) => s.houseboat);
@@ -59,32 +61,34 @@ export function Costs() {
     <NumberField key={f.k} label={f.label} unit={f.unit} min={f.min} value={b[f.k]} onChange={(n) => setTrip({ budget: { ...b, [f.k]: n } })} />
   );
 
-  const spent = (item: Item) => expenses.reduce((a, e) => a + (e.item === item ? e.amount : 0), 0);
+  const label = (item: Item) => nameOf(choices.items, item) || ITEMS[item];
+  const spent = (item: string) => expenses.reduce((a, e) => a + (e.item === item ? e.amount : 0), 0);
   const plans: { name: string; lines: Line[] }[] = [
     {
       name: "Travel",
       lines: [
-        { item: "diesel", name: "Diesel", estimate: ((km * (1 + b.local / 100)) / Math.max(1, b.kmpl)) * b.fuel },
+        { item: "diesel", name: label("diesel"), estimate: ((km * (1 + b.local / 100)) / Math.max(1, b.kmpl)) * b.fuel },
         // The evening you leave is not charged, so rent runs from day 2
-        { item: "rent", name: `Car rent, ${plan.days - 1} days`, estimate: (plan.days - 1) * b.car },
-        { item: "tolls", name: "Tolls", estimate: b.tolls },
+        { item: "rent", name: `${label("rent")}, ${plan.days - 1} days`, estimate: (plan.days - 1) * b.car },
+        { item: "tolls", name: label("tolls"), estimate: b.tolls },
       ],
     },
     {
       name: "Stay",
       lines: [
-        { item: "rooms", name: "Rooms", estimate: roomNights * b.rooms * b.room },
-        { item: "houseboat", name: "Houseboat", estimate: boat * b.houseboat },
+        { item: "rooms", name: label("rooms"), estimate: roomNights * b.rooms * b.room },
+        { item: "houseboat", name: label("houseboat"), estimate: boat * b.houseboat },
       ],
     },
     {
       name: "Food and visits",
       lines: [
-        { item: "food", name: "Food", estimate: plan.days * b.people * b.food },
-        { item: "tickets", name: ITEMS.tickets, estimate: b.extras },
+        { item: "food", name: label("food"), estimate: plan.days * b.people * b.food },
+        { item: "tickets", name: label("tickets"), estimate: b.extras },
       ],
     },
-    { name: "Other", lines: [{ item: "other", name: "Anything else", estimate: 0 }] },
+    // Whatever we added ourselves has no estimate, so it shows once something is spent on it
+    { name: "Other", lines: choices.items.filter((c) => c.id === "other" || !Object.hasOwn(ITEMS, c.id)).map((c) => ({ item: c.id, name: c.name, estimate: 0 })) },
   ];
   const groups = plans
     .map((g) => {
@@ -92,12 +96,14 @@ export function Costs() {
       const lines = g.lines
         .map((l) => ({ ...l, spent: spent(l.item) }))
         .map((l) => ({ ...l, expected: Math.max(l.estimate, l.spent) }))
-        .filter((l) => l.expected > 0 || !(l.item === "other" || (l.item === "houseboat" && !sleepsAfloat)));
+        .filter((l) => l.expected > 0 || !(g.name === "Other" || (l.item === "houseboat" && !sleepsAfloat)));
       return { name: g.name, lines, spent: lines.reduce((a, l) => a + l.spent, 0), expected: lines.reduce((a, l) => a + l.expected, 0) };
     })
     .filter((g) => g.lines.length);
   const total = groups.reduce((a, g) => a + g.expected, 0);
-  const payers = PEOPLE.map((name) => ({ name, paid: expenses.reduce((a, e) => a + (e.paidBy === name ? e.amount : 0), 0) }));
+  const payers = people
+    .map((p) => ({ ...p, paid: expenses.reduce((a, e) => a + (e.paidBy === p.name ? e.amount : 0), 0) }))
+    .filter((p) => p.active || p.paid > 0);
   const totalSpent = groups.reduce((a, g) => a + g.spent, 0);
 
   return (
@@ -180,10 +186,10 @@ export function NotReady() {
   const { access } = useShared();
   return (
     <>
-      {access === "loading" && <p className="spend-note">Opening our expenses…</p>}
-      {access === "setup" && <p className="spend-note">Expenses are switched off until a passcode is set. Add TRIP_PASSCODE to the project&apos;s environment variables, then deploy again.</p>}
+      {access === "loading" && <p className="spend-note">Opening…</p>}
+      {access === "setup" && <p className="spend-note">Expenses and notes are switched off until a passcode is set. Add TRIP_PASSCODE to the project&apos;s environment variables, then deploy again.</p>}
       {access === "unreachable" && (
-        <p className="spend-note">Our expenses could not be opened. There may be no signal. <button type="button" className="textbtn" onClick={retry}>Try again</button></p>
+        <p className="spend-note">This could not be opened. There may be no signal. <button type="button" className="textbtn" onClick={retry}>Try again</button></p>
       )}
       {access === "locked" && <Unlock />}
     </>
@@ -191,10 +197,9 @@ export function NotReady() {
 }
 
 const PAYER_KEY = "south-india-trip-payer";
-function lastPayer(): Person | "" {
+function lastPayer() {
   try {
-    const p = localStorage.getItem(PAYER_KEY);
-    return isPerson(p) ? p : "";
+    return localStorage.getItem(PAYER_KEY) ?? "";
   } catch {
     return "";
   }
@@ -202,13 +207,16 @@ function lastPayer(): Person | "" {
 
 /** `onDone` gets a short description of what was saved, or nothing when cancelled. */
 export function ExpenseForm({ editing, houseboat, onDone }: { editing: Expense | null; houseboat: boolean; onDone: (saved?: string) => void }) {
-  const [item, setItem] = useState<Item>(editing?.item ?? "diesel");
+  const { people, choices } = useShared();
+  const names = people.filter((p) => p.active || p.name === editing?.paidBy).map((p) => p.name);
+  const [item, setItem] = useState<string>(editing?.item ?? choices.items.find((c) => c.active)?.id ?? "other");
   const [amount, setAmount] = useState(editing ? String(editing.amount) : "");
   const [date, setDate] = useState(editing?.date ?? today());
   const [note, setNote] = useState(editing?.note ?? "");
   // Each phone usually belongs to one person, so offer whoever paid last
-  const [paidBy, setPaidBy] = useState<Person | "">(() => editing ? editing.paidBy : lastPayer());
-  const [method, setMethod] = useState<Method | "">(editing?.method ?? "");
+  const [chosen, setPaidBy] = useState(() => editing ? editing.paidBy : lastPayer());
+  const paidBy = names.includes(chosen) ? chosen : "";
+  const [method, setMethod] = useState(editing?.method ?? "");
   const [bad, setBad] = useState(false);
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -226,7 +234,7 @@ export function ExpenseForm({ editing, houseboat, onDone }: { editing: Expense |
     setAmount("");
     setNote("");
     setMethod("");
-    onDone(`${rupees(Number(amount))} for ${ITEMS[item].toLowerCase()}`);
+    onDone(`${rupees(Number(amount))} for ${nameOf(choices.items, item)}`);
   };
   return (
     <form className="spend" onSubmit={submit} aria-label={editing ? "Change an expense" : "Add an expense"}>
@@ -234,24 +242,24 @@ export function ExpenseForm({ editing, houseboat, onDone }: { editing: Expense |
         <label><span>Amount</span><input type="number" inputMode="decimal" min="0.01" max="10000000" step="0.01" required placeholder="₹" autoFocus={!!editing} value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
         <label>
           <span>For</span>
-          <select value={item} onChange={(e) => setItem(e.target.value as Item)}>
+          <select value={item} onChange={(e) => setItem(e.target.value)}>
             {/* Only offered when the plan sleeps on one, or when an entry already uses it */}
-            {Object.entries(ITEMS).filter(([k]) => k !== "houseboat" || houseboat || item === k).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
+            {choices.items.filter((c) => c.id === item || (c.active && (c.id !== "houseboat" || houseboat))).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
         <label><span>Date</span><input type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></label>
         <label>
           <span>Paid by</span>
-          <select required value={paidBy} onChange={(e) => setPaidBy(e.target.value as Person | "")}>
+          <select required value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
             <option value="" disabled>Choose</option>
-            {PEOPLE.map((p) => <option key={p} value={p}>{p}</option>)}
+            {names.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
         </label>
         <label>
           <span>Paid with</span>
-          <select value={method} onChange={(e) => setMethod(e.target.value as Method | "")}>
+          <select value={method} onChange={(e) => setMethod(e.target.value)}>
             <option value="">Optional</option>
-            {Object.entries(METHODS).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
+            {choices.methods.filter((c) => c.active || c.id === method).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
         <label><span>Note</span><input type="text" maxLength={200} placeholder="Optional" value={note} onChange={(e) => setNote(e.target.value)} /></label>
@@ -273,29 +281,53 @@ function ThisDevice() {
 }
 
 function Entries({ expenses, start, onEdit }: { expenses: Expense[]; start: string; onEdit: (e: Expense) => void }) {
+  const { choices, waiting } = useShared();
+  const { q, search, setWanted, shown } = useFinder(expenses, waiting, findExpenses, (text, page) => searchHere(expenses, choices, text, page));
+  const top = useRef<HTMLDivElement>(null);
   if (!expenses.length) return <p className="spend-note">No expenses yet. Our first one will show here.</p>;
-  const dates = [...new Set(expenses.map((e) => e.date))];
+  const { rows, total, amount, page, pages } = shown;
+  const dates = [...new Set(rows.map((e) => e.date))];
   return (
-    <ol className="entries">
-      {dates.map((date) => {
-        const list = expenses.filter((e) => e.date === date), day = dayOf(start, date), d = dateFor(date, 1);
-        return (
-          <li key={date}>
-            <h3>{day ? `Day ${day}, ` : ""}{d && fmtDate(d)}<b>{rupees(list.reduce((a, e) => a + e.amount, 0))}</b></h3>
-            <ul>
-              {list.map((e) => (
-                <li key={e.id}>
-                  <span><b>{ITEMS[e.item]}</b><small>{[e.paidBy && `Paid by ${e.paidBy}${e.method ? `, ${METHODS[e.method]}` : ""}`, e.note].filter(Boolean).join(", ")}</small>{e.addedOn || e.changedOn ? <small>{[e.addedOn && `Added on ${e.addedOn}`, e.changedOn && `${e.addedOn ? "changed" : "Changed"} on ${e.changedOn}`].filter(Boolean).join(", ")}</small> : null}</span>
-                  <b>{rupees(e.amount)}</b>
-                  <button type="button" className="textbtn" onClick={() => onEdit(e)}>Edit<span className="sr"> {ITEMS[e.item]}, {rupees(e.amount)}</span></button>
-                  <button type="button" className="textbtn" onClick={() => confirm(`Delete ${ITEMS[e.item]}, ${rupees(e.amount)}?`) && deleteExpense(e.id)}>Delete<span className="sr"> {ITEMS[e.item]}, {rupees(e.amount)}</span></button>
-                </li>
-              ))}
-            </ul>
-          </li>
-        );
-      })}
-    </ol>
+    <div className="entries" ref={top}>
+      <SearchBox label="Search our expenses" placeholder="Name, type, note, amount or date" onSearch={search} />
+      {q && <p role="status">{total ? `${total} ${total === 1 ? "expense" : "expenses"} found, ${rupees(amount)} in total.` : "No expenses match that."}</p>}
+      <ol>
+        {dates.map((date) => {
+          const list = rows.filter((e) => e.date === date), day = dayOf(start, date), d = dateFor(date, 1);
+          // The whole day, even when it runs over two pages. A search shows its own total instead.
+          const spent = expenses.reduce((a, e) => a + (e.date === date ? e.amount : 0), 0);
+          return (
+            <li key={date}>
+              <h3>{day ? `Day ${day}, ` : ""}{d && fmtDate(d)}{!q && <b>{rupees(spent)}</b>}</h3>
+              <ul>
+                {list.map((e) => {
+                  const what = nameOf(choices.items, e.item), how = nameOf(choices.methods, e.method ?? "");
+                  return (
+                    <li key={e.id}>
+                      <span>
+                        <b>{what}</b>
+                        <small>{[e.paidBy && `Paid by ${e.paidBy}`, how, e.note].filter(Boolean).join(", ")}</small>
+                        {(e.addedOn || e.changedOn) && <small>{[e.addedOn && `Added on ${e.addedOn}`, e.changedOn && `${e.addedOn ? "changed" : "Changed"} on ${e.changedOn}`].filter(Boolean).join(", ")}</small>}
+                      </span>
+                      <b>{rupees(e.amount)}</b>
+                      <button type="button" className="textbtn" onClick={() => onEdit(e)}>Edit<span className="sr"> {what}, {rupees(e.amount)}</span></button>
+                      <button type="button" className="textbtn" onClick={() => confirm(`Delete ${what}, ${rupees(e.amount)}?`) && deleteExpense(e.id)}>Delete<span className="sr"> {what}, {rupees(e.amount)}</span></button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          );
+        })}
+      </ol>
+      <Pager
+        page={page} pages={pages} label="Pages of expenses"
+        onPage={(n) => {
+          setWanted(n);
+          top.current?.scrollIntoView({ block: "start" });
+        }}
+      />
+    </div>
   );
 }
 
@@ -321,7 +353,7 @@ function Unlock() {
     <form className="spend" onSubmit={submit}>
       <label className="one"><span>Trip passcode</span><input type="password" autoComplete="current-password" required value={passcode} onChange={(e) => setPasscode(e.target.value)} /></label>
       {error && <p className="spend-bad" role="alert">{UNLOCK_ERRORS[error]}</p>}
-      <div className="spend-go"><button type="submit" className="btn" disabled={checking}>{checking ? "Checking…" : "Open expenses"}</button></div>
+      <div className="spend-go"><button type="submit" className="btn" disabled={checking}>{checking ? "Checking…" : "Unlock"}</button></div>
     </form>
   );
 }

@@ -220,7 +220,12 @@ input:not([type="checkbox"]), select { min-height: 3rem; padding: 0.3rem 0.8rem 
 .spend-state { margin-top: 1rem; font-weight: 600; }
 .spend-state:empty { display: none; }
 .spend-bad { margin-top: 0.8rem; color: var(--warn); font-weight: 600; }
-.entries { margin-top: 2rem; display: grid; gap: 1.6rem; }
+.entries { margin-top: 2rem; display: grid; gap: 1.2rem; scroll-margin-top: 1rem; }
+.entries ol { display: grid; gap: 1.6rem; }
+.finder { display: block; }
+.finder span { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1rem; font-variant-numeric: tabular-nums; }
+.pager .btn:disabled { opacity: 0.5; cursor: default; }
 .entries h3 { display: flex; justify-content: space-between; gap: 1rem; font-size: 1.25rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--tar); font-variant-numeric: tabular-nums; }
 .entries li li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 0 1.1rem; align-items: center; padding: 0.35rem 0; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
 .entries li li b { font-weight: 600; }
@@ -304,13 +309,75 @@ footer li { break-inside: avoid; padding: 0.2rem 0; }
 .toast { position: fixed; left: 50%; bottom: 5.5rem; translate: -50%; z-index: 26; width: max-content; max-width: calc(100vw - 2rem); padding: 0.75rem 1.1rem 0.6rem; border-radius: 6px; background: var(--tar); color: var(--paint); font-weight: 600; box-shadow: 0 0 0 2px var(--paint); }
 .toast:empty { display: none; }
 
+/* Notes, on the trip page and the admin page */
+.notes > p { max-width: 36rem; }
+.notepad { max-width: 46rem; margin-top: 1.2rem; }
+.notes .spend, .notes .sync-note { margin-top: 1.2rem; max-width: 46rem; }
+.notepad form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; }
+.notepad label.by { flex: 1 1 10rem; max-width: 20rem; }
+.notepad label { flex-basis: 100%; }
+.notepad label span { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+.notepad textarea { display: block; width: 100%; min-height: 6.5rem; padding: 0.6rem 0.8rem; font: inherit; color: inherit; background: var(--paint); border: 1px solid #76857d; border-radius: 6px; resize: vertical; }
+.notepad .btn:disabled { opacity: 0.55; cursor: default; }
+.notepad ul { margin-top: 1.4rem; border-top: 2px solid var(--tar); }
+.notepad li { display: block; padding: 0.9rem 0 0.4rem; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
+.notepad li b { display: block; font-size: 1.125rem; font-weight: 600; }
+.notepad li p { white-space: pre-wrap; margin: 0.2rem 0; max-width: none; }
+.notepad li small { display: block; font-size: 0.9375rem; color: var(--ink-2); }
+.notepad li div { display: flex; gap: 1.5rem; }
+.notepad .textbtn { min-height: 2.75rem; margin: 0; }
+.notepad-list { margin-top: 1.8rem; scroll-margin-top: 7rem; }
+.notepad-none { margin-top: 1.2rem; color: var(--ink-2); }
+
+/* Admin page */
+.admin header { position: sticky; top: -3.25rem; z-index: 10; background: var(--sign); color: var(--paint); font-weight: 600; padding: env(safe-area-inset-top) max(0px, calc(50vw - 23rem)) 0; }
+.admin header div { display: flex; justify-content: space-between; align-items: center; min-height: 3.25rem; padding: 0 1rem; }
+.admin header div :is(a, button) { min-height: 2.75rem; display: flex; align-items: center; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.admin header nav a { flex: 1 1 auto; min-height: 2.9rem; display: grid; place-items: center; padding: 0.15rem 0.35rem 0; font-size: 0.9375rem; white-space: nowrap; text-decoration: none; box-shadow: inset 0 -1px rgb(255 255 255 / 0.25); }
+/* One row. On a phone it runs off the edge, where it fades to show there is more to swipe to. */
+.admin header nav { position: relative; display: flex; padding: 0 0.25rem; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.admin header nav::-webkit-scrollbar { display: none; }
+@media (max-width: 600px) {
+  .admin header nav { padding-right: 2.25rem; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent); }
+  .admin header nav a { padding-inline: 0.95rem; font-size: 1rem; }
+}
+@media (prefers-reduced-motion: no-preference) { .admin header nav { scroll-behavior: smooth; } }
+.admin header nav a[aria-current] { color: var(--cap); box-shadow: inset 0 -3px var(--cap); }
+.admin header nav a:focus-visible { outline-offset: -4px; }
+.admin main { max-width: 46rem; margin: auto; padding: 2rem 1rem calc(4rem + env(safe-area-inset-bottom)); }
+.admin h1 { font-size: 2.5rem; margin-bottom: 1rem; }
+.admin h2 { font-size: 1.75rem; margin-bottom: 0.4rem; }
+.admin h3 { font-size: 1.25rem; margin-top: 1.8rem; }
+.admin :is(ul, ol) { margin-top: 1rem; border-top: 2px solid var(--tar); }
+.admin li:not(.notepad li) { display: flex; align-items: center; gap: 0.25rem 1.25rem; padding: 0.55rem 0; border-bottom: 1px solid var(--rule); }
+.admin li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.admin li b { font-weight: 600; }
+.admin small { display: block; font-size: 0.9375rem; color: var(--ink-2); }
+.admin .textbtn { min-height: 2.75rem; margin: 0; }
+.admin li select { max-width: 9.5rem; }
+.admin-form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; margin-top: 1rem; width: 100%; }
+.admin li .admin-form { margin: 0.3rem 0; }
+.admin li .admin-form label { flex-basis: 100%; }
+.admin-form label { flex: 1 1 9rem; }
+.admin-form label span { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+.admin-form input { width: 100%; }
+.admin-form p { width: 100%; }
+.admin-form label.wide { flex-basis: 100%; }
+.admin .btn:disabled { opacity: 0.55; cursor: default; }
+.admin .todo label { flex: 1; min-width: 0; display: flex; gap: 0.8rem; align-items: center; min-height: 2.75rem; cursor: pointer; overflow-wrap: anywhere; }
+.admin .todo input { flex: none; width: 1.4rem; height: 1.4rem; accent-color: var(--sign); }
+.admin .todo label > span { min-width: 0; }
+.admin-problem { color: var(--warn); font-weight: 600; margin-block: 1rem; }
+.admin .finder { margin-top: 1rem; }
+.admin-none { margin-top: 1rem; color: var(--ink-2); }
+
 /* Phones: one screen per tab, with the tabs at the bottom */
 @media (max-width: 760px) {
   :root { --tabs: calc(3.75rem + env(safe-area-inset-bottom)); --bar: calc(3.5rem + env(safe-area-inset-top)); }
   html { scroll-padding: calc(var(--bar) + 0.75rem) 0 var(--tabs); }
   button, a, input, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .app { padding-bottom: var(--tabs); }
-  .tabs { position: fixed; inset: auto 0 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 1fr); height: var(--tabs); padding-bottom: env(safe-area-inset-bottom); background: var(--sign); color: var(--paint); }
+  .tabs { position: fixed; inset: auto 0 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--tabs); padding-bottom: env(safe-area-inset-bottom); background: var(--sign); color: var(--paint); }
   .tabs a { display: grid; justify-items: center; align-content: center; gap: 0.15rem; font-size: 0.8125rem; font-weight: 600; line-height: 1.1; text-decoration: none; }
   .tabs a[aria-current] { color: var(--cap); box-shadow: inset 0 3px var(--cap); }
   .tabs a:focus-visible { outline-offset: -4px; box-shadow: none; }
@@ -321,8 +388,9 @@ footer li { break-inside: avoid; padding: 0.2rem 0; }
   .app:not([data-tab="days"]) .days,
   .app:not([data-tab="costs"]) :is(.costs, .estimates),
   .app:not([data-tab="before"]) .tasks,
+  .app:not([data-tab="notes"]) .notes,
   .app[data-tab="route"] .desk,
-  .app:is([data-tab="days"], [data-tab="costs"]) footer,
+  .app:is([data-tab="days"], [data-tab="costs"], [data-tab="notes"]) footer,
   .app[data-tab="before"] footer details { display: none; }
 
   .top { padding: calc(0.6rem + env(safe-area-inset-top)) 0.75rem 0.6rem; }

@@ -17,6 +17,12 @@ async function kind() {
 }
 
 export type Device = { id: string; name: string };
+/** Says which device a change comes from. */
+export async function deviceHeaders(): Promise<Record<string, string>> {
+  const { id, name } = await thisDevice();
+  return { "x-trip-device": id, "x-trip-device-name": encodeURIComponent(name) };
+}
+
 let known: Promise<Device> | null = null;
 
 /** This device. The number is made up once and kept, so two phones of the same model can be told apart. */

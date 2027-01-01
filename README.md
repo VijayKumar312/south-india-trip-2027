@@ -33,7 +33,14 @@ Expenses are kept in Neon Postgres, so everyone on the trip sees the same list. 
 |---|---|
 | `DATABASE_URL` | Added by the Neon integration on Vercel. For local work, run `npx vercel env pull .env.local`. |
 | `TRIP_PASSCODE` | The passcode for seeing and adding expenses. Without it, expenses are off on the deployed site and open in `next dev`. |
+| `ADMIN_PASSCODE` | The passcode for `/admin`. It must differ from the trip passcode. Without it, the admin page is off on the deployed site. |
 
 Entries made without a signal wait on the phone and upload later. Deleted expenses stay in the table with `deleted_at` set.
 
 `expense_log` has a row for every expense added, changed or deleted, with the device it came from. Devices describe themselves, so this helps to spot mix-ups but proves nothing.
+
+Shared notes are in `trip_notes`. They are saved and sent the same way as expenses, so they also work without a signal.
+
+## Admin page
+
+`/admin` manages the lists under "Paid by", "For" and "Paid with", says whose phone is whose, and shows the expense history with a way to restore deleted expenses. Renaming someone also renames them on their expenses. Removing someone hides the name, and their expenses stay in the totals. It also keeps notes and a to-do list that only admins see.

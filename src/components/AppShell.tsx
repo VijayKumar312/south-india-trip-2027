@@ -9,6 +9,7 @@ const TABS = [
   { id: "days", name: "Days", icon: "M4 6.5h16v14H4zM4 11h16M8.5 3.5v5M15.500 3.5v5" },
   { id: "costs", name: "Costs", icon: "M6.500 4h11M6.500 9h11M6.500 4H10a5 5 0 0 1 0 10H6.500L15 21" },
   { id: "before", name: "Checklist", icon: "M3.500 6.500 5.500 8.500 9 4.500M3.500 16.500l2 2 3.500-4M13 7h7.500M13 17h7.500" },
+  { id: "notes", name: "Notes", icon: "M5 3.500h14v11.500L13.500 20.500H5zM19 15h-5.500v5.500M8.500 8h7M8.500 12h4" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
